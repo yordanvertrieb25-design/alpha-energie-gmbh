@@ -474,7 +474,8 @@ async function calculateLiveTariffs({ plz, consumption, consumptionHt, consumpti
         return null;
     }
 
-    // If Firstcon provides dedicated IsHeatFlowTariff or IsMobilityTariff tariffs, prefer them
+    // If Firstcon provides dedicated IsHeatFlowTariff or IsMobilityTariff tariffs, prefer them;
+    // for standard household electricity ('strom'), strictly exclude heat-flow and mobility tariffs.
     let activeFcTariffs = fcTariffs;
     if (isWaerme) {
         const heatFlowOnly = fcTariffs.filter(t => t && t.IsHeatFlowTariff === true);
@@ -485,6 +486,11 @@ async function calculateLiveTariffs({ plz, consumption, consumptionHt, consumpti
         const mobilityOnly = fcTariffs.filter(t => t && t.IsMobilityTariff === true);
         if (mobilityOnly.length > 0) {
             activeFcTariffs = mobilityOnly;
+        }
+    } else if (!isGas) {
+        const standardStromOnly = fcTariffs.filter(t => t && !t.IsHeatFlowTariff && !t.IsMobilityTariff);
+        if (standardStromOnly.length > 0) {
+            activeFcTariffs = standardStromOnly;
         }
     }
 
@@ -539,10 +545,10 @@ async function calculateLiveTariffs({ plz, consumption, consumptionHt, consumpti
     // Reference Grundversorger benchmark when user has not entered a custom higher Abschlag
     const parsedAbschlag = parseFloat(currentAbschlag);
     const refGrundversorgerYearly = isGas
-        ? (kwh * 0.215) + (29.50 * 12)
+        ? (kwh * 0.245) + (29.50 * 12)
         : (isWaerme
-            ? (kwh * 0.375) + (24.90 * 12)
-            : (kwh * 0.415) + (29.90 * 12));
+            ? (kwh * 0.395) + (24.90 * 12)
+            : (kwh * 0.465) + (29.90 * 12));
     const userYearlyOld = (!isNaN(parsedAbschlag) && parsedAbschlag > 0)
         ? Math.max(parsedAbschlag * 12, refGrundversorgerYearly)
         : refGrundversorgerYearly;
@@ -645,13 +651,23 @@ async function calculateLiveTariffs({ plz, consumption, consumptionHt, consumpti
     // Firstcon Ladestrom (EnergyTypeId=3): § 14a EnWG 60% grid working reduction + 0.78 ct/kWh net E-Mobility tariff relief
     const ladestromReliefNetCt = (0.60 * localGridWorkNetCt) + 0.78;
 
+    const tariffById = new Map();
+    for (const t of activeFcTariffs) {
+        if (t && t.TariffId) {
+            tariffById.set(t.TariffId, t);
+        }
+    }
+
+    const canonicalSlots = ['alpha-basic', 'alpha-time', 'alpha-premium'];
     const mappedTariffs = [];
-    for (let idx = 0; idx < orderedFcTariffs.length; idx++) {
-        const fcTariff = orderedFcTariffs[idx];
-        const price = sortedPrices[idx] || priceByTariffId.get(fcTariff.TariffId);
+    for (let idx = 0; idx < canonicalSlots.length; idx++) {
+        const slotId = canonicalSlots[idx];
+        const price = sortedPrices[idx] || sortedPrices[sortedPrices.length - 1] || priceByTariffId.get(orderedFcTariffs[idx]?.TariffId);
         if (!price) continue;
 
-        const slotId = mapFirstconTariffToSlotId(fcTariff);
+        const fcTariff = tariffById.get(price.TariffId) || orderedFcTariffs[idx] || orderedFcTariffs[orderedFcTariffs.length - 1];
+        if (!fcTariff) continue;
+
         const meta = slotMetadata[slotId] || slotMetadata['alpha-basic'];
 
         let workingPriceCt = Number(price.PricePerUnitGross) || 0;
@@ -988,9 +1004,9 @@ async function submitOrderToFirstcon(orderPayload) {
             IsGrossPrice: true,
             KWhPerYear: kwh,
             PriceBasicPerMonth: matchedTariff ? matchedTariff.basePriceEurMonth : 29.40,
-            PricePerMonth: matchedTariff ? matchedTariff.totalPricePerMonthGross : (parseFloat(orderPayload.monthlyPayment) || 99.53),
-            PricePerUnit: matchedTariff ? matchedTariff.workingPriceCt : 33.66,
-            PricePerYear: matchedTariff ? matchedTariff.grossYearlyEur : 1194.36
+            PricePerMonth: matchedTariff ? matchedTariff.totalPricePerMonthGross : (parseFloat(orderPayload.monthlyPayment) || 110.24),
+            PricePerUnit: matchedTariff ? matchedTariff.workingPriceCt : 38.80,
+            PricePerYear: matchedTariff ? matchedTariff.grossYearlyEur : 1322.73
         },
         ProviderChangeReasonId: '1',
         SupplyContact: {
@@ -1396,26 +1412,26 @@ function buildReferenceTariffsForBranch({ plz = '44379', branch = 'strom', consu
     const isSmallGasTier = isGas && kwh <= 4000;
 
     const baseDefs = isGas ? [
-        { id: 'alpha-basic', firstconTariffId: 226, firstconName: 'Alpha Basic 24', name: 'ALPHA BASIC 24 GAS', badge: 'Fair & Preisstabil', isBestseller: false, workingPriceCt: isSmallGasTier ? 16.81 : 16.52, basePriceEurMonth: isSmallGasTier ? 27.29 : 28.25, basePriceYearGross: isSmallGasTier ? 327.48 : 338.98, ecoCertificate: 'Erdgas mit freiwilligem Klimaschutzbeitrag' },
-        { id: 'alpha-time', firstconTariffId: 227, firstconName: 'Alpha Time 24', name: 'ALPHA TIME 24 GAS', badge: 'Bestseller & Spar-Vorteil', isBestseller: true, workingPriceCt: isSmallGasTier ? 18.00 : 17.71, basePriceEurMonth: isSmallGasTier ? 27.29 : 28.25, basePriceYearGross: isSmallGasTier ? 327.48 : 338.98, ecoCertificate: 'Erdgas mit freiwilligem Klimaschutzbeitrag' },
-        { id: 'alpha-premium', firstconTariffId: 228, firstconName: 'Alpha Premium 24', name: 'ALPHA PREMIUM 24 GAS', badge: '24 Monate Preisschutz & Komfort', isBestseller: false, workingPriceCt: isSmallGasTier ? 19.19 : 18.90, basePriceEurMonth: isSmallGasTier ? 27.29 : 28.25, basePriceYearGross: isSmallGasTier ? 327.48 : 338.98, ecoCertificate: 'Erdgas mit freiwilligem Klimaschutzbeitrag' }
+        { id: 'alpha-basic', firstconTariffId: 228, firstconName: 'Alpha Basic 24', name: 'ALPHA BASIC 24 GAS', badge: 'Fair & Preisstabil', isBestseller: false, workingPriceCt: isSmallGasTier ? 18.57 : 18.28, basePriceEurMonth: isSmallGasTier ? 27.29 : 28.25, basePriceYearGross: isSmallGasTier ? 327.48 : 338.98, ecoCertificate: 'Erdgas mit freiwilligem Klimaschutzbeitrag' },
+        { id: 'alpha-time', firstconTariffId: 227, firstconName: 'Alpha Time 24', name: 'ALPHA TIME 24 GAS', badge: 'Bestseller & Spar-Vorteil', isBestseller: true, workingPriceCt: isSmallGasTier ? 19.76 : 19.47, basePriceEurMonth: isSmallGasTier ? 27.29 : 28.25, basePriceYearGross: isSmallGasTier ? 327.48 : 338.98, ecoCertificate: 'Erdgas mit freiwilligem Klimaschutzbeitrag' },
+        { id: 'alpha-premium', firstconTariffId: 226, firstconName: 'Alpha Premium 24', name: 'ALPHA PREMIUM 24 GAS', badge: '24 Monate Preisschutz & Komfort', isBestseller: false, workingPriceCt: isSmallGasTier ? 20.95 : 20.66, basePriceEurMonth: isSmallGasTier ? 27.29 : 28.25, basePriceYearGross: isSmallGasTier ? 327.48 : 338.98, ecoCertificate: 'Erdgas mit freiwilligem Klimaschutzbeitrag' }
     ] : (isWaerme ? [
-        { id: 'alpha-basic', firstconTariffId: 279, firstconName: 'Alpha Basic 24', name: 'ALPHA BASIC 24 WÄRME', badge: 'Wärmepumpe & Nachtspeicher (HT/NT)', isBestseller: false, workingPriceCt: 27.76, workingPriceEtCt: 27.76, workingPriceHtCt: 28.95, workingPriceNtCt: 25.97, basePriceEurMonth: 16.90, basePriceYearGross: 202.80, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
-        { id: 'alpha-time', firstconTariffId: 280, firstconName: 'Alpha Time 24', name: 'ALPHA TIME 24 WÄRME', badge: 'Bestseller • § 14a EnWG & HT/NT', isBestseller: true, workingPriceCt: 28.95, workingPriceEtCt: 28.95, workingPriceHtCt: 30.14, workingPriceNtCt: 27.16, basePriceEurMonth: 16.90, basePriceYearGross: 202.80, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
-        { id: 'alpha-premium', firstconTariffId: 281, firstconName: 'Alpha Premium 24', name: 'ALPHA PREMIUM 24 WÄRME', badge: '24 Monate Preisschutz • HT/NT Komfort', isBestseller: false, workingPriceCt: 30.14, workingPriceEtCt: 30.14, workingPriceHtCt: 31.33, workingPriceNtCt: 28.35, basePriceEurMonth: 16.90, basePriceYearGross: 202.80, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' }
+        { id: 'alpha-basic', firstconTariffId: 151, firstconName: 'Wärmestrom plus', name: 'ALPHA BASIC 24 WÄRME', badge: 'Wärmepumpe & Nachtspeicher (HT/NT)', isBestseller: false, workingPriceCt: 29.68, workingPriceEtCt: 29.68, workingPriceHtCt: 29.68, workingPriceNtCt: 29.68, basePriceEurMonth: 11.21, basePriceYearGross: 134.48, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
+        { id: 'alpha-time', firstconTariffId: 150, firstconName: 'Wärmestrom pur', name: 'ALPHA TIME 24 WÄRME', badge: 'Bestseller • § 14a EnWG & HT/NT', isBestseller: true, workingPriceCt: 30.87, workingPriceEtCt: 30.87, workingPriceHtCt: 30.87, workingPriceNtCt: 30.87, basePriceEurMonth: 11.21, basePriceYearGross: 134.48, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
+        { id: 'alpha-premium', firstconTariffId: 150, firstconName: 'Wärmestrom pur', name: 'ALPHA PREMIUM 24 WÄRME', badge: '24 Monate Preisschutz • HT/NT Komfort', isBestseller: false, workingPriceCt: 30.87, workingPriceEtCt: 30.87, workingPriceHtCt: 30.87, workingPriceNtCt: 30.87, basePriceEurMonth: 11.21, basePriceYearGross: 134.48, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' }
     ] : (isLadestrom ? [
-        { id: 'alpha-basic', firstconTariffId: 279, firstconName: 'Alpha Basic 24', name: 'ALPHA BASIC 24 LADESTROM', badge: 'Wallbox & E-Auto (§ 14a EnWG)', isBestseller: false, workingPriceCt: 28.95, basePriceEurMonth: 18.90, basePriceYearGross: 226.80, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
-        { id: 'alpha-time', firstconTariffId: 280, firstconName: 'Alpha Time 24', name: 'ALPHA TIME 24 LADESTROM', badge: 'Bestseller • Wallbox & E-Auto', isBestseller: true, workingPriceCt: 30.14, basePriceEurMonth: 18.90, basePriceYearGross: 226.80, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
-        { id: 'alpha-premium', firstconTariffId: 281, firstconName: 'Alpha Premium 24', name: 'ALPHA PREMIUM 24 LADESTROM', badge: '24 Monate Preisschutz • E-Mobility', isBestseller: false, workingPriceCt: 31.33, basePriceEurMonth: 18.90, basePriceYearGross: 226.80, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' }
+        { id: 'alpha-basic', firstconTariffId: 153, firstconName: 'Ladestrom plus', name: 'ALPHA BASIC 24 LADESTROM', badge: 'Wallbox & E-Auto (§ 14a EnWG)', isBestseller: false, workingPriceCt: 29.68, basePriceEurMonth: 11.21, basePriceYearGross: 134.48, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
+        { id: 'alpha-time', firstconTariffId: 152, firstconName: 'Ladestrom pur', name: 'ALPHA TIME 24 LADESTROM', badge: 'Bestseller • Wallbox & E-Auto', isBestseller: true, workingPriceCt: 30.87, basePriceEurMonth: 11.21, basePriceYearGross: 134.48, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
+        { id: 'alpha-premium', firstconTariffId: 152, firstconName: 'Ladestrom pur', name: 'ALPHA PREMIUM 24 LADESTROM', badge: '24 Monate Preisschutz • E-Mobility', isBestseller: false, workingPriceCt: 30.87, basePriceEurMonth: 11.21, basePriceYearGross: 134.48, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' }
     ] : [
-        { id: 'alpha-basic', firstconTariffId: 279, firstconName: 'Alpha Basic 24', name: 'ALPHA BASIC 24', badge: 'Flexibel & Günstig', isBestseller: false, workingPriceCt: 33.66, basePriceEurMonth: 29.40, basePriceYearGross: 352.85, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
-        { id: 'alpha-time', firstconTariffId: 280, firstconName: 'Alpha Time 24', name: 'ALPHA TIME 24', badge: 'Bestseller & Spar-Vorteil', isBestseller: true, workingPriceCt: 34.85, basePriceEurMonth: 29.40, basePriceYearGross: 352.85, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
-        { id: 'alpha-premium', firstconTariffId: 281, firstconName: 'Alpha Premium 24', name: 'ALPHA PREMIUM 24', badge: '24 Monate Preisschutz & VIP', isBestseller: false, workingPriceCt: 36.04, basePriceEurMonth: 29.40, basePriceYearGross: 352.85, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' }
+        { id: 'alpha-basic', firstconTariffId: 281, firstconName: 'Alpha Basic 24', name: 'ALPHA BASIC 24', badge: 'Flexibel & Günstig', isBestseller: false, workingPriceCt: 38.80, basePriceEurMonth: 29.40, basePriceYearGross: 352.85, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
+        { id: 'alpha-time', firstconTariffId: 280, firstconName: 'Alpha Time 24', name: 'ALPHA TIME 24', badge: 'Bestseller & Spar-Vorteil', isBestseller: true, workingPriceCt: 39.99, basePriceEurMonth: 29.40, basePriceYearGross: 352.85, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' },
+        { id: 'alpha-premium', firstconTariffId: 279, firstconName: 'Alpha Premium 24', name: 'ALPHA PREMIUM 24', badge: '24 Monate Preisschutz & VIP', isBestseller: false, workingPriceCt: 41.18, basePriceEurMonth: 29.40, basePriceYearGross: 352.85, ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien' }
     ]));
 
     const refGrundversorgerYearly = isGas
-        ? (kwh * 0.215) + (29.50 * 12)
-        : (isWaerme ? (kwh * 0.375) + (24.90 * 12) : (isLadestrom ? (kwh * 0.385) + (25.90 * 12) : (kwh * 0.415) + (29.90 * 12)));
+        ? (kwh * 0.245) + (29.50 * 12)
+        : (isWaerme ? (kwh * 0.395) + (24.90 * 12) : (isLadestrom ? (kwh * 0.405) + (25.90 * 12) : (kwh * 0.465) + (29.90 * 12)));
     const yearlyOld = Math.max(abschlagOld * 12, refGrundversorgerYearly);
 
     const calculatedTariffs = baseDefs.map(t => {

@@ -907,10 +907,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const stromTariffSpecs = {
             'alpha-basic': {
-                firstconTariffId: 279,
+                firstconTariffId: 281,
                 name: 'ALPHA BASIC 24',
                 badge: 'Flexibel & Günstig',
-                workingPriceCt: 33.66,
+                workingPriceCt: 38.80,
                 basePriceEur: 29.40,
                 basePriceYearGross: 352.85,
                 bonus: 0,
@@ -926,7 +926,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 firstconTariffId: 280,
                 name: 'ALPHA TIME 24',
                 badge: 'Bestseller & Spar-Vorteil',
-                workingPriceCt: 34.85,
+                workingPriceCt: 39.99,
                 basePriceEur: 29.40,
                 basePriceYearGross: 352.85,
                 bonus: 0,
@@ -939,10 +939,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ]
             },
             'alpha-premium': {
-                firstconTariffId: 281,
+                firstconTariffId: 279,
                 name: 'ALPHA PREMIUM 24',
                 badge: '24 Monate Preisschutz & VIP',
-                workingPriceCt: 36.04,
+                workingPriceCt: 41.18,
                 basePriceEur: 29.40,
                 basePriceYearGross: 352.85,
                 bonus: 0,
@@ -958,10 +958,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const gasTariffSpecs = {
             'alpha-basic': {
-                firstconTariffId: 226,
+                firstconTariffId: 228,
                 name: 'ALPHA BASIC 24 GAS',
                 badge: 'Fair & Preisstabil',
-                workingPriceCt: 16.52,
+                workingPriceCt: 18.28,
                 basePriceEur: 28.25,
                 basePriceYearGross: 338.98,
                 bonus: 0,
@@ -977,7 +977,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 firstconTariffId: 227,
                 name: 'ALPHA TIME 24 GAS',
                 badge: 'Bestseller & Spar-Vorteil',
-                workingPriceCt: 17.71,
+                workingPriceCt: 19.47,
                 basePriceEur: 28.25,
                 basePriceYearGross: 338.98,
                 bonus: 0,
@@ -990,10 +990,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ]
             },
             'alpha-premium': {
-                firstconTariffId: 228,
+                firstconTariffId: 226,
                 name: 'ALPHA PREMIUM 24 GAS',
                 badge: '24 Monate Preisschutz & Komfort',
-                workingPriceCt: 18.90,
+                workingPriceCt: 20.66,
                 basePriceEur: 28.25,
                 basePriceYearGross: 338.98,
                 bonus: 0,
@@ -1009,15 +1009,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const waermeTariffSpecs = {
             'alpha-basic': {
-                firstconTariffId: 279,
+                firstconTariffId: 151,
                 name: 'ALPHA BASIC 24 WÄRME',
                 badge: 'Wärmepumpe & HT/NT',
-                workingPriceCt: 27.76,
-                workingPriceEtCt: 27.76,
-                workingPriceHtCt: 28.95,
-                workingPriceNtCt: 25.97,
-                basePriceEur: 16.90,
-                basePriceYearGross: 202.80,
+                workingPriceCt: 29.68,
+                workingPriceEtCt: 29.68,
+                workingPriceHtCt: 29.68,
+                workingPriceNtCt: 29.68,
+                basePriceEur: 11.21,
+                basePriceYearGross: 134.48,
                 bonus: 0,
                 guaranteeMonths: 24,
                 features: [
@@ -1028,15 +1028,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ]
             },
             'alpha-time': {
-                firstconTariffId: 280,
+                firstconTariffId: 150,
                 name: 'ALPHA TIME 24 WÄRME',
                 badge: 'Bestseller Wärmepumpe & HT/NT',
-                workingPriceCt: 28.95,
-                workingPriceEtCt: 28.95,
-                workingPriceHtCt: 30.14,
-                workingPriceNtCt: 27.16,
-                basePriceEur: 16.90,
-                basePriceYearGross: 202.80,
+                workingPriceCt: 30.87,
+                workingPriceEtCt: 30.87,
+                workingPriceHtCt: 30.87,
+                workingPriceNtCt: 30.87,
+                basePriceEur: 11.21,
+                basePriceYearGross: 134.48,
                 bonus: 0,
                 guaranteeMonths: 24,
                 features: [
@@ -1047,15 +1047,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ]
             },
             'alpha-premium': {
-                firstconTariffId: 281,
+                firstconTariffId: 150,
                 name: 'ALPHA PREMIUM 24 WÄRME',
                 badge: '24 Monate Preisschutz & VIP',
-                workingPriceCt: 30.14,
-                workingPriceEtCt: 30.14,
-                workingPriceHtCt: 31.33,
-                workingPriceNtCt: 28.35,
-                basePriceEur: 16.90,
-                basePriceYearGross: 202.80,
+                workingPriceCt: 30.87,
+                workingPriceEtCt: 30.87,
+                workingPriceHtCt: 30.87,
+                workingPriceNtCt: 30.87,
+                basePriceEur: 11.21,
+                basePriceYearGross: 134.48,
                 bonus: 0,
                 guaranteeMonths: 24,
                 features: [
@@ -1069,12 +1069,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const ladestromTariffSpecs = {
             'alpha-basic': {
-                firstconTariffId: 279,
+                firstconTariffId: 153,
                 name: 'ALPHA BASIC 24 LADESTROM',
                 badge: 'Wallbox & E-Auto (§ 14a EnWG)',
-                workingPriceCt: 28.95,
-                basePriceEur: 18.90,
-                basePriceYearGross: 226.80,
+                workingPriceCt: 29.68,
+                basePriceEur: 11.21,
+                basePriceYearGross: 134.48,
                 bonus: 0,
                 guaranteeMonths: 24,
                 features: [
@@ -1085,12 +1085,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ]
             },
             'alpha-time': {
-                firstconTariffId: 280,
+                firstconTariffId: 152,
                 name: 'ALPHA TIME 24 LADESTROM',
                 badge: 'Bestseller • Wallbox & E-Auto',
-                workingPriceCt: 30.14,
-                basePriceEur: 18.90,
-                basePriceYearGross: 226.80,
+                workingPriceCt: 30.87,
+                basePriceEur: 11.21,
+                basePriceYearGross: 134.48,
                 bonus: 0,
                 guaranteeMonths: 24,
                 features: [
@@ -1101,12 +1101,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ]
             },
             'alpha-premium': {
-                firstconTariffId: 281,
+                firstconTariffId: 152,
                 name: 'ALPHA PREMIUM 24 LADESTROM',
                 badge: '24 Monate Preisschutz • E-Mobility',
-                workingPriceCt: 31.33,
-                basePriceEur: 18.90,
-                basePriceYearGross: 226.80,
+                workingPriceCt: 30.87,
+                basePriceEur: 11.21,
+                basePriceYearGross: 134.48,
                 bonus: 0,
                 guaranteeMonths: 24,
                 features: [
@@ -1217,10 +1217,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             const rawAbschlag = (calcAbschlag && calcAbschlag.value) ? calcAbschlag.value.toString().replace(',', '.').trim() : '';
             const parsedAbschlag = rawAbschlag ? parseFloat(rawAbschlag) : NaN;
             const refGrundversorgerYearly = currentBranch === 'gas'
-                ? (kwh * 0.215) + (29.50 * 12)
+                ? (kwh * 0.245) + (29.50 * 12)
                 : (currentBranch === 'waerme'
-                    ? (kwh * 0.375) + (24.90 * 12)
-                    : (kwh * 0.415) + (29.90 * 12));
+                    ? (kwh * 0.395) + (24.90 * 12)
+                    : (kwh * 0.465) + (29.90 * 12));
             const currentYearly = (!isNaN(parsedAbschlag) && parsedAbschlag > 0)
                 ? Math.max(parsedAbschlag * 12, refGrundversorgerYearly)
                 : refGrundversorgerYearly;
