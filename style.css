@@ -9662,3 +9662,159 @@ html body #main-header.octo-header .octo-mobile-only-nav { display: none !import
 @media (max-width: 1024px) {
     html body #main-header.octo-header .octo-mobile-only-nav { display: block !important; }
 }
+
+/* === ALPHA PREMIUM 24: Luxury Gold-Anthracite Tier Highlight & Perks Box === */
+.versorger-tariff-card.premium-tier {
+    background: linear-gradient(180deg, #fffdf7 0%, #ffffff 34%);
+    border: 2px solid #d97706;
+    box-shadow: 0 18px 44px rgba(28, 25, 23, 0.11), 0 0 0 1px rgba(249, 178, 51, 0.35);
+    overflow: visible !important;
+}
+
+.versorger-tariff-card.premium-tier:hover {
+    border-color: #b45309;
+    box-shadow: 0 24px 48px rgba(28, 25, 23, 0.16), 0 0 0 1px rgba(245, 158, 11, 0.5);
+}
+
+.tariff-ribbon.premium-ribbon {
+    background: linear-gradient(90deg, #1c1917 0%, #292524 55%, #44403c 100%);
+    color: #fbbf24;
+    border: 1px solid rgba(249, 178, 51, 0.65);
+    box-shadow: 0 6px 18px rgba(28, 25, 23, 0.28);
+    font-weight: 800;
+}
+
+.tariff-premium-perks-box {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 0 0 1.1rem 0;
+}
+
+.tariff-premium-perks-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #92400e;
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.tariff-premium-perks-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.tariff-premium-perk-tag {
+    display: inline-flex;
+    align-items: center;
+    background: #ffffff;
+    color: #1c1917;
+    border: 1px solid rgba(217, 119, 6, 0.28);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.versorger-tariff-card.premium-tier .tariff-badge {
+    background: #1c1917;
+    color: #fcd34d;
+    border: 1px solid rgba(249, 178, 51, 0.55);
+}
+
+.versorger-tariff-card.premium-tier .tariff-card-price-box {
+    background: linear-gradient(180deg, #fffdf7 0%, #fffbeb 100%);
+    border-color: rgba(217, 119, 6, 0.4);
+}
+
+.versorger-tariff-card.premium-tier .tariff-price-details {
+    border-top-color: rgba(217, 119, 6, 0.25);
+    color: #b45309;
+}
+
+.versorger-tariff-card.premium-tier .tariff-rate-breakdown {
+    background: #fffdf7;
+    border-color: rgba(217, 119, 6, 0.42);
+}
+
+.versorger-tariff-card.premium-tier .tariff-feature-item svg {
+    color: #d97706;
+}
+
+.versorger-tariff-card.premium-tier .tariff-action-btn {
+    background: linear-gradient(135deg, #1c1917 0%, #292524 65%, #44403c 100%);
+    border: 1.5px solid #f59e0b;
+    color: #fcd34d;
+    box-shadow: 0 8px 20px rgba(28, 25, 23, 0.22);
+}
+
+.versorger-tariff-card.premium-tier .tariff-action-btn:hover {
+    background: linear-gradient(135deg, #292524 0%, #1c1917 100%);
+    border-color: #fbbf24;
+    color: #fde68a;
+    box-shadow: 0 12px 26px rgba(217, 119, 6, 0.34);
+    transform: translateY(-2px);
+}
+
+body.octo-orange-body .octo-bento-card.premium-tier {
+    background: linear-gradient(180deg, #fffdf7 0%, #ffffff 36%);
+    border: 2px solid #d97706;
+    box-shadow: 0 18px 44px rgba(28, 25, 23, 0.11), 0 0 0 1px rgba(249, 178, 51, 0.35);
+    position: relative;
+}
+
+body.octo-orange-body .octo-bento-card.premium-tier:hover {
+    border-color: #b45309;
+    box-shadow: 0 24px 48px rgba(28, 25, 23, 0.16), 0 0 0 1px rgba(245, 158, 11, 0.5);
+}
+
+body.octo-orange-body .octo-bento-card.premium-tier .octo-btn-premium,
+body.octo-orange-body .octo-btn-solid-orange.octo-btn-premium {
+    background: linear-gradient(135deg, #1c1917 0%, #292524 65%, #44403c 100%);
+    border: 1.6px solid #f59e0b;
+    color: #fcd34d;
+    box-shadow: 0 8px 20px rgba(28, 25, 23, 0.2);
+}
+
+body.octo-orange-body .octo-bento-card.premium-tier .octo-btn-premium:hover,
+body.octo-orange-body .octo-btn-solid-orange.octo-btn-premium:hover {
+    background: linear-gradient(135deg, #292524 0%, #1c1917 100%);
+    border-color: #fbbf24;
+    color: #fde68a;
+    box-shadow: 0 12px 26px rgba(217, 119, 6, 0.32);
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .versorger-tariff-card.premium-tier {
+        margin-top: 8px;
+    }
+
+    .tariff-ribbon.premium-ribbon {
+        max-width: calc(100% - 16px);
+        font-size: 0.72rem;
+        padding: 0.3rem 0.85rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .tariff-premium-perks-box {
+        padding: 9px 10px;
+    }
+
+    .tariff-premium-perk-tag {
+        font-size: 0.7rem;
+        padding: 3px 8px;
+    }
+
+    body.octo-orange-body .octo-bento-card.premium-tier {
+        margin-top: 4px;
+    }
+}

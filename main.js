@@ -941,17 +941,17 @@ document.addEventListener("DOMContentLoaded", async () => {
             'alpha-premium': {
                 firstconTariffId: 279,
                 name: 'ALPHA PREMIUM 24',
-                badge: '24 Monate Preisschutz & VIP',
+                badge: 'VIP-Service & Rundum-Sorglos',
                 workingPriceCt: 41.18,
                 basePriceEur: 29.40,
                 basePriceYearGross: 352.85,
                 bonus: 0,
                 guaranteeMonths: 24,
                 features: [
-                    '24 Monate volle Preisgarantie',
-                    'Sicherheit und Planbarkeit durch lange Preisgarantie',
-                    'Ökostrom aus 100 % erneuerbaren Energien',
-                    'Kostenloser & automatischer Wechselservice'
+                    '24 Monate volle Preisgarantie & 100 % Ökostrom (EnergieVision-plus)',
+                    'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+                    'Jährlicher Abschlags- & Rechnungs-Check (inkl. Prüfung deiner Altversorger-Schlussrechnung)',
+                    'Rundum-Sorglos-Umzugsservice, Tarif-Wecker & 15-Min. Energie-Sparcheck (PV/Speicher)'
                 ]
             }
         };
@@ -992,17 +992,17 @@ document.addEventListener("DOMContentLoaded", async () => {
             'alpha-premium': {
                 firstconTariffId: 226,
                 name: 'ALPHA PREMIUM 24 GAS',
-                badge: '24 Monate Preisschutz & Komfort',
+                badge: 'VIP-Komfort & Heizkosten-Schutz',
                 workingPriceCt: 20.66,
                 basePriceEur: 28.25,
                 basePriceYearGross: 338.98,
                 bonus: 0,
                 guaranteeMonths: 24,
                 features: [
-                    '24 Monate volle Preisgarantie',
-                    'Sicherheit und Planbarkeit durch lange Preisgarantie',
-                    'Erdgas mit freiwilligem Klimaschutzbeitrag',
-                    'Förderung ausgewählter Klimaschutzprojekte'
+                    '24 Monate volle Preisgarantie auf Erdgas mit freiwilligem Klimaschutzbeitrag',
+                    'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+                    'Jährlicher Heizkosten-, Abschlags- & Rechnungs-Check gegen böse Nachzahlungen',
+                    'Rundum-Sorglos-Umzugsservice, Tarif-Wecker & 15-Min. Heiz- & Energiespar-Erstberatung'
                 ]
             }
         };
@@ -1049,7 +1049,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             'alpha-premium': {
                 firstconTariffId: 150,
                 name: 'ALPHA PREMIUM 24 WÄRME',
-                badge: '24 Monate Preisschutz & VIP',
+                badge: 'VIP-Service & § 14a Experten-Check',
                 workingPriceCt: 30.87,
                 workingPriceEtCt: 30.87,
                 workingPriceHtCt: 30.87,
@@ -1059,10 +1059,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 bonus: 0,
                 guaranteeMonths: 24,
                 features: [
-                    '24 Monate volle Preisgarantie',
-                    'Für Wärmepumpe (§ 14a EnWG) & Nachtspeicherheizung (HT/NT)',
-                    'Geeignet für Doppeltarifzähler (HT/NT) & Eintarifzähler',
-                    'Ökostrom aus 100 % erneuerbaren Energien'
+                    '24 Monate volle Preisgarantie & 100 % Öko-Wärmestrom (§ 14a EnWG / HT & NT)',
+                    'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+                    'Persönliche Messkonzept- & § 14a-EnWG-Optimierung (Modul 1, 2 & 3 Check)',
+                    'Jährlicher Abschlags- & Rechnungs-Check + Rundum-Sorglos-Umzugsservice & Tarif-Wecker'
                 ]
             }
         };
@@ -1103,17 +1103,17 @@ document.addEventListener("DOMContentLoaded", async () => {
             'alpha-premium': {
                 firstconTariffId: 152,
                 name: 'ALPHA PREMIUM 24 LADESTROM',
-                badge: '24 Monate Preisschutz • E-Mobility',
+                badge: 'VIP E-Mobility & Wallbox-Check',
                 workingPriceCt: 30.87,
                 basePriceEur: 11.21,
                 basePriceYearGross: 134.48,
                 bonus: 0,
                 guaranteeMonths: 24,
                 features: [
-                    '24 Monate volle Preisgarantie',
-                    'Für Heim-Wallbox (11 kW / 22 kW) & Elektroauto (§ 14a EnWG)',
-                    'Sicherheit und Planbarkeit durch lange Preisgarantie',
-                    'Ökostrom aus 100 % erneuerbaren Energien'
+                    '24 Monate volle Preisgarantie & 100 % Öko-Ladestrom für Wallbox (11/22 kW, § 14a EnWG)',
+                    'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+                    'Kostenloser Wallbox-, § 14a-EnWG- & PV-Überschussladen-Erstcheck (15 Min.)',
+                    'Jährlicher Abschlags- & Rechnungs-Check + Rundum-Sorglos-Umzugsservice & Tarif-Wecker'
                 ]
             }
         };
@@ -1271,11 +1271,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                     tr: '24 ay planlama güvencesiyle cazip fiyat-performans oranı',
                     ar: 'قيمة ممتازة مقابل السعر مع أمان تخطيطي لمدة 24 شهراً'
                 },
-                'Sicherheit und Planbarkeit durch lange Preisgarantie': {
-                    en: 'Maximum security and predictability with long price guarantee',
-                    tr: 'Uzun fiyat garantisiyle maksimum güvenlik ve öngörülebilirlik',
-                    ar: 'أقصى درجات الأمان والتخطيط بفضل ضمان السعر الطويل'
-                },
                 'Erdgas mit freiwilligem Klimaschutzbeitrag': {
                     en: 'Natural gas with voluntary climate protection contribution',
                     tr: 'Gönüllü iklim koruma katkılı doğal gaz',
@@ -1305,6 +1300,66 @@ document.addEventListener("DOMContentLoaded", async () => {
                     en: 'Priority VIP customer service',
                     tr: 'Öncelikli VIP müşteri hizmetleri',
                     ar: 'خدمة عملاء VIP ذات أولوية'
+                },
+                '24 Monate volle Preisgarantie & 100 % Ökostrom (EnergieVision-plus)': {
+                    en: '24 months full price guarantee & 100% green electricity (EnergieVision-plus)',
+                    tr: '24 ay tam fiyat garantisi & %100 yeşil elektrik (EnergieVision-plus)',
+                    ar: 'ضمان سعر كامل لمدة 24 شهراً وكهرباء خضراء 100% (EnergieVision-plus)'
+                },
+                '24 Monate volle Preisgarantie auf Erdgas mit freiwilligem Klimaschutzbeitrag': {
+                    en: '24 months full price guarantee on natural gas with climate protection contribution',
+                    tr: 'Gönüllü iklim koruma katkılı doğalgazda 24 ay tam fiyat garantisi',
+                    ar: 'ضمان سعر كامل لمدة 24 شهراً للغاز الطبيعي مع مساهمة في حماية المناخ'
+                },
+                '24 Monate volle Preisgarantie & 100 % Öko-Wärmestrom (§ 14a EnWG / HT & NT)': {
+                    en: '24 months full price guarantee & 100% green heat electricity (§ 14a EnWG / HT & NT)',
+                    tr: '24 ay tam fiyat garantisi & %100 yeşil ısıtma elektriği (§ 14a EnWG / HT & NT)',
+                    ar: 'ضمان سعر كامل لمدة 24 شهراً وكهرباء تدفئة خضراء 100% (§ 14a EnWG / HT & NT)'
+                },
+                '24 Monate volle Preisgarantie & 100 % Öko-Ladestrom für Wallbox (11/22 kW, § 14a EnWG)': {
+                    en: '24 months full price guarantee & 100% green EV charging for wallboxes (11/22 kW, § 14a EnWG)',
+                    tr: 'Wallbox (11/22 kW, § 14a EnWG) için 24 ay tam fiyat garantisi & %100 yeşil şarj elektriği',
+                    ar: 'ضمان سعر كامل لمدة 24 شهراً وشحن أخضر 100% للسيارات الكهربائية عبر Wallbox (§ 14a EnWG)'
+                },
+                'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag': {
+                    en: 'VIP customer service in Dortmund: dedicated advisor & same-business-day callback',
+                    tr: 'Dortmund merkezli VIP müşteri hizmetleri: özel danışman & aynı iş günü geri arama',
+                    ar: 'خدمة عملاء VIP في دورتموند: مستشار مخصص ومعاودة اتصال في نفس يوم العمل'
+                },
+                'Jährlicher Abschlags- & Rechnungs-Check (inkl. Prüfung deiner Altversorger-Schlussrechnung)': {
+                    en: 'Annual advance & bill check (incl. review of your previous provider’s final bill)',
+                    tr: 'Yıllık taksit & fatura kontrolü (eski tedarikçinizin son faturasının incelenmesi dahil)',
+                    ar: 'فحص سنوي للدفعات والفواتير (شاملاً مراجعة الفاتورة النهائية للمزود السابق)'
+                },
+                'Rundum-Sorglos-Umzugsservice, Tarif-Wecker & 15-Min. Energie-Sparcheck (PV/Speicher)': {
+                    en: 'All-round moving concierge, tariff renewal alert & 15-min energy savings check (PV/storage)',
+                    tr: 'Tam kapsamlı taşınma desteği, tarife hatırlatıcı & 15 dk enerji tasarruf analizi (PV/depolama)',
+                    ar: 'خدمة انتقال شاملة، تنبيه تجديد التعريفة وفحص توفير الطاقة 15 دقيقة (PV/التخزين)'
+                },
+                'Jährlicher Heizkosten-, Abschlags- & Rechnungs-Check gegen böse Nachzahlungen': {
+                    en: 'Annual heating cost, advance & bill check to prevent unexpected back payments',
+                    tr: 'Beklenmedik ek ödemelere karşı yıllık ısınma maliyeti, taksit & fatura kontrolü',
+                    ar: 'فحص سنوي لتكاليف التدفئة والدفعات والفواتير لتجنب فروق الدفع المفاجئة'
+                },
+                'Rundum-Sorglos-Umzugsservice, Tarif-Wecker & 15-Min. Heiz- & Energiespar-Erstberatung': {
+                    en: 'All-round moving concierge, tariff renewal alert & 15-min initial heating & energy consultation',
+                    tr: 'Tam kapsamlı taşınma desteği, tarife hatırlatıcı & 15 dk ısınma ve enerji tasarruf ön danışmanlığı',
+                    ar: 'خدمة انتقال شاملة، تنبيه تجديد التعريفة واستشارة أولية 15 دقيقة للتدفئة وتوفير الطاقة'
+                },
+                'Persönliche Messkonzept- & § 14a-EnWG-Optimierung (Modul 1, 2 & 3 Check)': {
+                    en: 'Personal metering concept & § 14a EnWG optimization (Module 1, 2 & 3 check)',
+                    tr: 'Kişisel sayaç konsepti & § 14a EnWG optimizasyonu (Modül 1, 2 & 3 kontrolü)',
+                    ar: 'استشارة شخصية لمفهوم القياس وتحسين § 14a EnWG (فحص الوحدات 1 و2 و3)'
+                },
+                'Kostenloser Wallbox-, § 14a-EnWG- & PV-Überschussladen-Erstcheck (15 Min.)': {
+                    en: 'Free initial check for wallbox, § 14a EnWG & solar surplus charging (15 min)',
+                    tr: 'Wallbox, § 14a EnWG & PV fazla enerji şarjı için ücretsiz ön kontrol (15 dk)',
+                    ar: 'فحص أولي مجاني لـ Wallbox و § 14a EnWG والشحن بفائض الطاقة الشمسية (15 دقيقة)'
+                },
+                'Jährlicher Abschlags- & Rechnungs-Check + Rundum-Sorglos-Umzugsservice & Tarif-Wecker': {
+                    en: 'Annual advance & bill check + all-round moving concierge & tariff renewal alert',
+                    tr: 'Yıllık taksit & fatura kontrolü + tam kapsamlı taşınma desteği & tarife hatırlatıcı',
+                    ar: 'فحص سنوي للدفعات والفواتير + خدمة انتقال شاملة وتنبيه تجديد التعريفة'
                 }
             };
 
@@ -1312,22 +1367,22 @@ document.addEventListener("DOMContentLoaded", async () => {
                 strom: {
                     'alpha-basic': { de: 'Flexibel & Günstig', en: 'Flexible & Affordable', tr: 'Esnek & Uygun Fiyatlı', ar: 'مرن واقتصادي' },
                     'alpha-time': { de: '24 Monate volle Preisgarantie', en: '24 Months Full Price Guarantee', tr: '24 Ay Tam Fiyat Garantisi', ar: 'ضمان سعر كامل لمدة 24 شهراً' },
-                    'alpha-premium': { de: '24 Monate Preisschutz & VIP', en: '24-Month Price Protection & VIP', tr: '24 Ay Fiyat Koruması & VIP', ar: 'حماية السعر لمدة 24 شهراً وخدمة VIP' }
+                    'alpha-premium': { de: 'VIP-Service & Rundum-Sorglos', en: 'VIP Service & All-Round Care', tr: 'VIP Hizmet & Tam Güvence', ar: 'خدمة VIP وراحة شاملة' }
                 },
                 waerme: {
                     'alpha-basic': { de: 'Wärmepumpe & HT/NT', en: 'Heat Pump & HT/NT', tr: 'Isı Pompası & HT/NT', ar: 'مضخة حرارية و HT/NT' },
                     'alpha-time': { de: 'Bestseller Wärmepumpe & HT/NT', en: 'Bestseller Heat Pump & HT/NT', tr: 'Çok Satan Isı Pompası & HT/NT', ar: 'الأكثر مبيعاً للمضخات الحرارية و HT/NT' },
-                    'alpha-premium': { de: '24 Monate Preisschutz & VIP', en: '24-Month Price Protection & VIP', tr: '24 Ay Fiyat Koruması & VIP', ar: 'حماية السعر لمدة 24 شهراً وخدمة VIP' }
+                    'alpha-premium': { de: 'VIP-Service & § 14a Experten-Check', en: 'VIP Service & § 14a Expert Check', tr: 'VIP Hizmet & § 14a Uzman Kontrolü', ar: 'خدمة VIP وفحص خبراء § 14a' }
                 },
                 ladestrom: {
                     'alpha-basic': { de: 'Wallbox & E-Auto (§ 14a EnWG)', en: 'Wallbox & EV (§ 14a EnWG)', tr: 'Wallbox & E-Araç (§ 14a EnWG)', ar: 'Wallbox والسيارة الكهربائية (§ 14a EnWG)' },
                     'alpha-time': { de: 'Bestseller • Wallbox & E-Auto', en: 'Bestseller • Wallbox & EV', tr: 'Çok Satan • Wallbox & E-Araç', ar: 'الأكثر مبيعاً • Wallbox والسيارة الكهربائية' },
-                    'alpha-premium': { de: '24 Monate Preisschutz • E-Mobility', en: '24-Month Price Protection • E-Mobility', tr: '24 Ay Fiyat Koruması • E-Mobilite', ar: 'حماية السعر 24 شهراً • التنقل الكهربائي' }
+                    'alpha-premium': { de: 'VIP E-Mobility & Wallbox-Check', en: 'VIP E-Mobility & Wallbox Check', tr: 'VIP E-Mobilite & Wallbox Kontrolü', ar: 'VIP للتنقل الكهربائي وفحص Wallbox' }
                 },
                 gas: {
                     'alpha-basic': { de: 'Fair & Preisstabil', en: 'Fair & Price-Stable', tr: 'Adil & Fiyat İstikrarlı', ar: 'عادل ومستقر السعر' },
                     'alpha-time': { de: 'Bestseller & Spar-Vorteil', en: 'Bestseller & Savings Advantage', tr: 'Çok Satan & Tasarruf Avantajı', ar: 'الأكثر مبيعاً وميزة التوفير' },
-                    'alpha-premium': { de: '24 Monate Preisschutz & Komfort', en: '24-Month Price Protection & Comfort', tr: '24 Ay Fiyat Koruması & Konfor', ar: 'حماية السعر لمدة 24 شهراً وراحة تامة' }
+                    'alpha-premium': { de: 'VIP-Komfort & Heizkosten-Schutz', en: 'VIP Comfort & Heating Care', tr: 'VIP Konfor & Isınma Güvencesi', ar: 'راحة VIP وحماية التدفئة' }
                 }
             };
 

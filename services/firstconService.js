@@ -568,7 +568,7 @@ async function calculateLiveTariffs({ plz, consumption, consumptionHt, consumpti
         },
         'alpha-premium': {
             name: 'ALPHA PREMIUM 24 GAS',
-            badge: '24 Monate Preisschutz & Komfort',
+            badge: 'VIP-Komfort & Heizkosten-Schutz',
             isBestseller: false,
             ecoCertificate: 'Erdgas mit freiwilligem Klimaschutzbeitrag'
         }
@@ -587,7 +587,7 @@ async function calculateLiveTariffs({ plz, consumption, consumptionHt, consumpti
         },
         'alpha-premium': {
             name: 'ALPHA PREMIUM 24 WÄRME',
-            badge: '24 Monate Preisschutz • HT/NT Komfort',
+            badge: 'VIP-Service & § 14a Experten-Check',
             isBestseller: false,
             ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien'
         }
@@ -606,7 +606,7 @@ async function calculateLiveTariffs({ plz, consumption, consumptionHt, consumpti
         },
         'alpha-premium': {
             name: 'ALPHA PREMIUM 24 LADESTROM',
-            badge: '24 Monate Preisschutz • Ladestrom VIP',
+            badge: 'VIP E-Mobility & Wallbox-Check',
             isBestseller: false,
             ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien'
         }
@@ -625,7 +625,7 @@ async function calculateLiveTariffs({ plz, consumption, consumptionHt, consumpti
         },
         'alpha-premium': {
             name: 'ALPHA PREMIUM 24',
-            badge: '24 Monate Preisschutz & VIP',
+            badge: 'VIP-Service & Rundum-Sorglos',
             isBestseller: false,
             ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien'
         }
@@ -743,65 +743,93 @@ async function calculateLiveTariffs({ plz, consumption, consumptionHt, consumpti
 
         const savingsEur = Math.max(40, Math.round(userYearlyOld - grossYearlyEur));
 
-        const defaultFeatures = isGas ? [
-            `${fcTariff.PriceGuaranteeDuration || 24} Monate volle Preisgarantie`,
-            'Erdgas mit freiwilligem Klimaschutzbeitrag',
-            'Förderung ausgewählter Klimaschutzprojekte',
-            'Kostenloser & automatischer Wechselservice'
+        const guaranteeMonths = fcTariff.PriceGuaranteeDuration || 24;
+        const premiumBranchFeatures = isGas ? [
+            `${guaranteeMonths} Monate volle Preisgarantie auf Erdgas mit freiwilligem Klimaschutzbeitrag`,
+            'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+            'Jährlicher Heizkosten-, Abschlags- & Rechnungs-Check gegen böse Nachzahlungen',
+            'Rundum-Sorglos-Umzugsservice, Tarif-Wecker & 15-Min. Heiz- & Energiespar-Erstberatung'
         ] : (isWaerme ? [
-            `${fcTariff.PriceGuaranteeDuration || 24} Monate volle Preisgarantie`,
-            'Für Wärmepumpe (§ 14a EnWG) & Nachtspeicherheizung (HT/NT)',
-            'Geeignet für Doppeltarifzähler (HT/NT) & Eintarifzähler',
-            'Ökostrom aus 100 % erneuerbaren Energien'
+            `${guaranteeMonths} Monate volle Preisgarantie & 100 % Öko-Wärmestrom (§ 14a EnWG / HT & NT)`,
+            'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+            'Persönliche Messkonzept- & § 14a-EnWG-Optimierung (Modul 1, 2 & 3 Check)',
+            'Jährlicher Abschlags- & Rechnungs-Check + Rundum-Sorglos-Umzugsservice & Tarif-Wecker'
         ] : (isLadestrom ? [
-            `${fcTariff.PriceGuaranteeDuration || 24} Monate volle Preisgarantie`,
-            'Für Heim-Wallbox (11 kW / 22 kW) & Elektroauto (§ 14a EnWG)',
-            'Ökostrom aus 100 % erneuerbaren Energien (EnergieVision-plus)',
-            'Kostenloser & automatischer Wechselservice'
+            `${guaranteeMonths} Monate volle Preisgarantie & 100 % Öko-Ladestrom für Wallbox (11/22 kW, § 14a EnWG)`,
+            'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+            'Kostenloser Wallbox-, § 14a-EnWG- & PV-Überschussladen-Erstcheck (15 Min.)',
+            'Jährlicher Abschlags- & Rechnungs-Check + Rundum-Sorglos-Umzugsservice & Tarif-Wecker'
         ] : [
-            `${fcTariff.PriceGuaranteeDuration || 24} Monate volle Preisgarantie`,
-            'Ökostrom aus 100 % erneuerbaren Energien',
-            'Monatlich kündbar nach der Erstlaufzeit',
-            'Kostenloser Wechselservice & Abmeldung'
+            `${guaranteeMonths} Monate volle Preisgarantie & 100 % Ökostrom (EnergieVision-plus)`,
+            'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+            'Jährlicher Abschlags- & Rechnungs-Check (inkl. Prüfung deiner Altversorger-Schlussrechnung)',
+            'Rundum-Sorglos-Umzugsservice, Tarif-Wecker & 15-Min. Energie-Sparcheck (PV/Speicher)'
         ]));
 
-        const rawFcFeatures = Array.isArray(fcTariff.AdditionalFeatures)
-            ? fcTariff.AdditionalFeatures
-                .filter(f => f && !/bonus|prämie/i.test(f))
-                .map(f => {
-                    if (/kurzer\s+Vertragslaufzeit/i.test(f)) {
-                        return 'Attraktives Preis-Leistungs-Verhältnis mit 24 Monaten Planungssicherheit';
-                    }
-                    if (/kompensation|klimaneutral|co2/i.test(f)) {
-                        return 'Erdgas mit freiwilligem Klimaschutzbeitrag';
-                    }
-                    if (/^100\s*%?\s*Ökostrom$/i.test(f.trim())) {
-                        return 'Ökostrom aus 100 % erneuerbaren Energien';
-                    }
-                    if (/ok[\s\-_]?power/i.test(f)) {
-                        return f
-                            .replace(/ok[\s\-_]?power\+?[\s\-]*zertifiziert/gi, 'EnergieVision-plus-zertifiziert')
-                            .replace(/ok[\s\-_]?power\+?/gi, 'EnergieVision-plus');
-                    }
-                    return f;
-                })
-            : [];
+        let features;
+        if (slotId === 'alpha-premium') {
+            features = premiumBranchFeatures.slice(0, 4);
+        } else {
+            const defaultFeatures = isGas ? [
+                `${guaranteeMonths} Monate volle Preisgarantie`,
+                'Erdgas mit freiwilligem Klimaschutzbeitrag',
+                'Förderung ausgewählter Klimaschutzprojekte',
+                'Kostenloser & automatischer Wechselservice'
+            ] : (isWaerme ? [
+                `${guaranteeMonths} Monate volle Preisgarantie`,
+                'Für Wärmepumpe (§ 14a EnWG) & Nachtspeicherheizung (HT/NT)',
+                'Geeignet für Doppeltarifzähler (HT/NT) & Eintarifzähler',
+                'Ökostrom aus 100 % erneuerbaren Energien'
+            ] : (isLadestrom ? [
+                `${guaranteeMonths} Monate volle Preisgarantie`,
+                'Für Heim-Wallbox (11 kW / 22 kW) & Elektroauto (§ 14a EnWG)',
+                'Ökostrom aus 100 % erneuerbaren Energien (EnergieVision-plus)',
+                'Kostenloser & automatischer Wechselservice'
+            ] : [
+                `${guaranteeMonths} Monate volle Preisgarantie`,
+                'Ökostrom aus 100 % erneuerbaren Energien',
+                'Monatlich kündbar nach der Erstlaufzeit',
+                'Kostenloser Wechselservice & Abmeldung'
+            ]));
 
-        const mergedFeatures = (isWaerme || isLadestrom) ? [
-            ...defaultFeatures,
-            ...rawFcFeatures
-        ] : [
-            `${fcTariff.PriceGuaranteeDuration || 24} Monate volle Preisgarantie`,
-            ...rawFcFeatures,
-            ...defaultFeatures
-        ];
-        const uniqueFeatures = [];
-        for (const item of mergedFeatures) {
-            if (!uniqueFeatures.includes(item) && uniqueFeatures.length < 4) {
-                uniqueFeatures.push(item);
+            const rawFcFeatures = Array.isArray(fcTariff.AdditionalFeatures)
+                ? fcTariff.AdditionalFeatures
+                    .filter(f => f && !/bonus|prämie/i.test(f))
+                    .map(f => {
+                        if (/kurzer\s+Vertragslaufzeit/i.test(f)) {
+                            return 'Attraktives Preis-Leistungs-Verhältnis mit 24 Monaten Planungssicherheit';
+                        }
+                        if (/kompensation|klimaneutral|co2/i.test(f)) {
+                            return 'Erdgas mit freiwilligem Klimaschutzbeitrag';
+                        }
+                        if (/^100\s*%?\s*Ökostrom$/i.test(f.trim())) {
+                            return 'Ökostrom aus 100 % erneuerbaren Energien';
+                        }
+                        if (/ok[\s\-_]?power/i.test(f)) {
+                            return f
+                                .replace(/ok[\s\-_]?power\+?[\s\-]*zertifiziert/gi, 'EnergieVision-plus-zertifiziert')
+                                .replace(/ok[\s\-_]?power\+?/gi, 'EnergieVision-plus');
+                        }
+                        return f;
+                    })
+                : [];
+
+            const mergedFeatures = (isWaerme || isLadestrom) ? [
+                ...defaultFeatures,
+                ...rawFcFeatures
+            ] : [
+                `${guaranteeMonths} Monate volle Preisgarantie`,
+                ...rawFcFeatures,
+                ...defaultFeatures
+            ];
+            const uniqueFeatures = [];
+            for (const item of mergedFeatures) {
+                if (!uniqueFeatures.includes(item) && uniqueFeatures.length < 4) {
+                    uniqueFeatures.push(item);
+                }
             }
+            features = uniqueFeatures.slice(0, 4);
         }
-        const features = uniqueFeatures.slice(0, 4);
 
         mappedTariffs.push({
             id: slotId,

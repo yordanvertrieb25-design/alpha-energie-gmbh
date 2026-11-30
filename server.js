@@ -1067,7 +1067,7 @@ app.all('/api/tarife/calculate', async (req, res) => {
                 firstconTariffId: 279,
                 firstconName: 'Alpha Premium 24',
                 name: 'ALPHA PREMIUM 24',
-                badge: '24 Monate Preisschutz & VIP',
+                badge: 'VIP-Service & Rundum-Sorglos',
                 isBestseller: false,
                 workingPriceCt: 41.18,
                 basePriceEurMonth: 29.40,
@@ -1077,10 +1077,10 @@ app.all('/api/tarife/calculate', async (req, res) => {
                 contractTermMonths: 24,
                 ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien',
                 features: [
-                    '24 Monate volle Preisgarantie',
-                    'Sicherheit und Planbarkeit durch lange Preisgarantie',
-                    'Ökostrom aus 100 % erneuerbaren Energien',
-                    'Kostenloser & automatischer Wechselservice'
+                    '24 Monate volle Preisgarantie & 100 % Ökostrom (EnergieVision-plus)',
+                    'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+                    'Jährlicher Abschlags- & Rechnungs-Check (inkl. Prüfung deiner Altversorger-Schlussrechnung)',
+                    'Rundum-Sorglos-Umzugsservice, Tarif-Wecker & 15-Min. Energie-Sparcheck (PV/Speicher)'
                 ]
             }
         ];
@@ -1141,7 +1141,7 @@ app.all('/api/tarife/calculate', async (req, res) => {
                 firstconTariffId: 150,
                 firstconName: 'Wärmestrom pur',
                 name: 'ALPHA PREMIUM 24 WÄRME',
-                badge: '24 Monate Preisschutz • HT/NT Komfort',
+                badge: 'VIP-Service & § 14a Experten-Check',
                 isBestseller: false,
                 workingPriceCt: 30.87,
                 workingPriceEtCt: 30.87,
@@ -1155,10 +1155,10 @@ app.all('/api/tarife/calculate', async (req, res) => {
                 contractTermMonths: 24,
                 ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien',
                 features: [
-                    '24 Monate volle Preisgarantie',
-                    'Für Wärmepumpe (§ 14a EnWG) & Nachtspeicherheizung (HT/NT)',
-                    'Geeignet für Doppeltarifzähler (HT/NT) & Eintarifzähler',
-                    'Ökostrom aus 100 % erneuerbaren Energien'
+                    '24 Monate volle Preisgarantie & 100 % Öko-Wärmestrom (§ 14a EnWG / HT & NT)',
+                    'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+                    'Persönliche Messkonzept- & § 14a-EnWG-Optimierung (Modul 1, 2 & 3 Check)',
+                    'Jährlicher Abschlags- & Rechnungs-Check + Rundum-Sorglos-Umzugsservice & Tarif-Wecker'
                 ]
             }
         ];
@@ -1213,7 +1213,7 @@ app.all('/api/tarife/calculate', async (req, res) => {
                 firstconTariffId: 152,
                 firstconName: 'Ladestrom pur',
                 name: 'ALPHA PREMIUM 24 LADESTROM',
-                badge: '24 Monate Preisschutz • E-Mobility',
+                badge: 'VIP E-Mobility & Wallbox-Check',
                 isBestseller: false,
                 workingPriceCt: 30.87,
                 basePriceEurMonth: 11.21,
@@ -1224,10 +1224,10 @@ app.all('/api/tarife/calculate', async (req, res) => {
                 contractTermMonths: 24,
                 ecoCertificate: 'Ökostrom aus 100 % erneuerbaren Energien',
                 features: [
-                    '24 Monate volle Preisgarantie',
-                    'Für Heim-Wallbox (11 kW / 22 kW) & Elektroauto (§ 14a EnWG)',
-                    'Sicherheit und Planbarkeit durch lange Preisgarantie',
-                    'Ökostrom aus 100 % erneuerbaren Energien'
+                    '24 Monate volle Preisgarantie & 100 % Öko-Ladestrom für Wallbox (11/22 kW, § 14a EnWG)',
+                    'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+                    'Kostenloser Wallbox-, § 14a-EnWG- & PV-Überschussladen-Erstcheck (15 Min.)',
+                    'Jährlicher Abschlags- & Rechnungs-Check + Rundum-Sorglos-Umzugsservice & Tarif-Wecker'
                 ]
             }
         ];
@@ -1283,7 +1283,7 @@ app.all('/api/tarife/calculate', async (req, res) => {
                 firstconTariffId: 226,
                 firstconName: 'Alpha Premium 24',
                 name: 'ALPHA PREMIUM 24 GAS',
-                badge: '24 Monate Preisschutz & Komfort',
+                badge: 'VIP-Komfort & Heizkosten-Schutz',
                 isBestseller: false,
                 workingPriceCt: isSmallGasTier ? 20.95 : 20.66,
                 basePriceEurMonth: isSmallGasTier ? 27.29 : 28.25,
@@ -1294,10 +1294,10 @@ app.all('/api/tarife/calculate', async (req, res) => {
                 contractTermMonths: 24,
                 ecoCertificate: 'Erdgas mit freiwilligem Klimaschutzbeitrag',
                 features: [
-                    '24 Monate volle Preisgarantie',
-                    'Sicherheit und Planbarkeit durch lange Preisgarantie',
-                    'Erdgas mit freiwilligem Klimaschutzbeitrag',
-                    'Förderung ausgewählter Klimaschutzprojekte'
+                    '24 Monate volle Preisgarantie auf Erdgas mit freiwilligem Klimaschutzbeitrag',
+                    'VIP-Kundenservice in Dortmund: fester Ansprechpartner & Rückruf am selben Werktag',
+                    'Jährlicher Heizkosten-, Abschlags- & Rechnungs-Check gegen böse Nachzahlungen',
+                    'Rundum-Sorglos-Umzugsservice, Tarif-Wecker & 15-Min. Heiz- & Energiespar-Erstberatung'
                 ]
             }
         ];

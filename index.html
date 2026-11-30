@@ -116,9 +116,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Base Styles & Scripts -->
-    <link rel="stylesheet" href="style.css?v=20261111_home2">
-    <script src="i18n.js?v=20261111_home2" defer></script>
-    <script src="main.js?v=20261111_cookie3" defer></script>
+    <link rel="stylesheet" href="style.css?v=20261130_premium1">
+    <script src="i18n.js?v=20261130_premium1" defer></script>
+    <script src="main.js?v=20261130_premium1" defer></script>
 
     <!-- Octopus Energy Clone Architecture in Alpha Energie Orange Palette -->
     <style>
@@ -1225,11 +1225,24 @@
             box-shadow: 0 18px 46px rgba(249, 178, 51, 0.25) !important;
         }
 
+        body.octo-orange-body .versorger-tariff-card.premium-tier {
+            background: linear-gradient(180deg, #fffdf7 0%, #ffffff 34%) !important;
+            border: 2px solid #d97706 !important;
+            box-shadow: 0 18px 44px rgba(28, 25, 23, 0.11), 0 0 0 1px rgba(249, 178, 51, 0.35) !important;
+        }
+
         body.octo-orange-body .versorger-tariff-card .tariff-badge {
             background: linear-gradient(90deg, #fff9eb 0%, #fde8bd 100%) !important;
             color: #9a3412 !important;
             border: 1px solid rgba(249, 178, 51, 0.6);
             font-weight: 700;
+        }
+
+        body.octo-orange-body .versorger-tariff-card.premium-tier .tariff-badge {
+            background: #1c1917 !important;
+            color: #fcd34d !important;
+            border: 1px solid rgba(249, 178, 51, 0.6) !important;
+            font-weight: 800;
         }
 
         body.octo-orange-body .versorger-tariff-card .tariff-title {
@@ -1242,6 +1255,11 @@
             border: 1.5px solid rgba(249, 178, 51, 0.58) !important;
             border-radius: 14px !important;
             padding: 18px !important;
+        }
+
+        body.octo-orange-body .versorger-tariff-card.premium-tier .tariff-card-price-box {
+            background: linear-gradient(180deg, #fffdf7 0%, #fffbeb 100%) !important;
+            border: 1.5px solid rgba(217, 119, 6, 0.45) !important;
         }
 
         body.octo-orange-body .versorger-tariff-card .tariff-price-monthly {
@@ -1268,6 +1286,11 @@
         body.octo-orange-body .versorger-tariff-card.bestseller .tariff-rate-breakdown {
             background: #fff7ed;
             border-color: rgba(233, 94, 36, 0.38);
+        }
+
+        body.octo-orange-body .versorger-tariff-card.premium-tier .tariff-rate-breakdown {
+            background: #fffdf7;
+            border-color: rgba(217, 119, 6, 0.44);
         }
 
         body.octo-orange-body .versorger-tariff-card .tariff-rate-consumption {
@@ -1346,6 +1369,10 @@
             stroke: var(--octo-accent-amber) !important;
         }
 
+        body.octo-orange-body .versorger-tariff-card.premium-tier .tariff-feature-item svg {
+            stroke: #d97706 !important;
+        }
+
         body.octo-orange-body .versorger-tariff-card .tariff-action-btn {
             background: var(--logo-gradient-135) !important;
             color: #ffffff !important;
@@ -1357,6 +1384,21 @@
 
         body.octo-orange-body .versorger-tariff-card .tariff-action-btn:hover {
             background: var(--logo-gradient-hover) !important;
+            transform: translateY(-2px);
+        }
+
+        body.octo-orange-body .versorger-tariff-card.premium-tier .tariff-action-btn {
+            background: linear-gradient(135deg, #1c1917 0%, #292524 65%, #44403c 100%) !important;
+            color: #fcd34d !important;
+            border: 1.5px solid #f59e0b !important;
+            box-shadow: 0 8px 20px rgba(28, 25, 23, 0.22) !important;
+        }
+
+        body.octo-orange-body .versorger-tariff-card.premium-tier .tariff-action-btn:hover {
+            background: linear-gradient(135deg, #292524 0%, #1c1917 100%) !important;
+            border-color: #fbbf24 !important;
+            color: #fde68a !important;
+            box-shadow: 0 12px 26px rgba(217, 119, 6, 0.34) !important;
             transform: translateY(-2px);
         }
 
@@ -2970,7 +3012,7 @@
                                 <li><a href="oekostrom.html">Ökostrom aus 100 % erneuerbaren Energien</a></li>
                                 <li><a href="#tarife">ALPHA BASIC 24 (Preisgarantie)</a></li>
                                 <li><a href="#tarife">ALPHA TIME 24 (Bestseller)</a></li>
-                                <li><a href="#tarife">ALPHA PREMIUM 24 (Top-Preisschutz)</a></li>
+                                <li><a href="#tarife">ALPHA PREMIUM 24 (VIP &amp; Mehrwerte)</a></li>
                                 <li><a href="#stromkennzeichnung">Stromkennzeichnung (§ 42 EnWG)</a></li>
                                 <li><a href="waermestrom.html">Wärmestrom (Wärmepumpe &amp; HT/NT)</a></li>
                                 <li><a href="#rechner" data-switch-branch="ladestrom">Ladestrom (Wallbox &amp; E-Auto)</a></li>
@@ -3432,17 +3474,21 @@
                     </div>
 
                     <!-- Tariff 3: ALPHA PREMIUM 24 (Firstcon TariffId: 281) -->
-                    <div class="versorger-tariff-card" id="card-alpha-premium">
+                    <div class="versorger-tariff-card premium-tier" id="card-alpha-premium">
                         <div>
+                            <div class="tariff-ribbon premium-ribbon">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                                <span>VIP-Komfort &amp; Mehrwert-Paket</span>
+                            </div>
                             <div class="tariff-card-header">
-                                <span class="tariff-badge">24 Monate Preisschutz &amp; VIP</span>
+                                <span class="tariff-badge">VIP-Service &amp; Rundum-Sorglos</span>
                                 <h3 class="tariff-title">ALPHA PREMIUM 24</h3>
                             </div>
 
                             <div class="tariff-card-price-box">
                                 <div class="tariff-price-monthly" id="price-alpha-premium">Bitte PLZ<span> eingeben</span></div>
                                 <div class="tariff-price-details">
-                                    <span id="savings-alpha-premium" style="color:#ea580c;font-weight:700;">Exakter Tarifpreis nach PLZ-Eingabe</span>
+                                    <span id="savings-alpha-premium" style="color:#b45309;font-weight:700;">Exakter Tarifpreis nach PLZ-Eingabe</span>
                                 </div>
                             </div>
 
@@ -3464,28 +3510,37 @@
                                 </div>
                             </div>
 
+                            <div class="tariff-premium-perks-box">
+                                <div class="tariff-premium-perks-title">★ Inklusive Alpha Premium-Mehrwerte</div>
+                                <div class="tariff-premium-perks-tags">
+                                    <span class="tariff-premium-perk-tag">Rückruf am selben Werktag</span>
+                                    <span class="tariff-premium-perk-tag">Abschlags- &amp; Rechnungs-Check</span>
+                                    <span class="tariff-premium-perk-tag">Umzugs-Concierge &amp; Sparcheck</span>
+                                </div>
+                            </div>
+
                             <div class="tariff-feature-list">
                                 <div class="tariff-feature-item">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                    <span>24 Monate volle Preisgarantie</span>
+                                    <span>24 Monate volle Preisgarantie &amp; 100 % Ökostrom (EnergieVision-plus)</span>
                                 </div>
                                 <div class="tariff-feature-item">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                    <span>Sicherheit und Planbarkeit durch lange Preisgarantie</span>
+                                    <span>VIP-Kundenservice in Dortmund: fester Ansprechpartner &amp; Rückruf am selben Werktag</span>
                                 </div>
                                 <div class="tariff-feature-item">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                    <span>EnergieVision-plus-zertifiziert</span>
+                                    <span>Jährlicher Abschlags- &amp; Rechnungs-Check (inkl. Prüfung deiner Altversorger-Schlussrechnung)</span>
                                 </div>
                                 <div class="tariff-feature-item">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                    <span>100% Ökostrom aus erneuerbaren Energien</span>
+                                    <span>Rundum-Sorglos-Umzugsservice, Tarif-Wecker &amp; 15-Min. Energie-Sparcheck (PV/Speicher)</span>
                                 </div>
                             </div>
                         </div>
 
                         <button type="button" class="tariff-action-btn" data-select-tariff="alpha-premium">
-                            Tarif wählen &rarr;
+                            Premium-Tarif wählen &rarr;
                         </button>
                     </div>
                 </div>
@@ -3578,17 +3633,17 @@
 
                     <div class="octo-card">
                         <div>
-                            <div style="height:140px;border-radius:12px;background:#ffffff;border:1px solid rgba(249,178,51,0.48);display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:18px;">
-                                <span style="font-size:2.4rem;font-weight:800;background:linear-gradient(135deg,#f9b233 0%,#f99239 50%,#e95e24 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;">24M</span>
-                                <span style="font-size:0.82rem;font-weight:700;color:#1c1917;margin-top:4px;">Voller Preisschutz bis 2028</span>
+                            <div style="height:140px;border-radius:12px;background:linear-gradient(135deg,#1c1917 0%,#292524 100%);border:1.5px solid rgba(249,178,51,0.62);display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:18px;">
+                                <span style="font-size:2.4rem;font-weight:800;background:linear-gradient(135deg,#fde68a 0%,#fbbf24 55%,#f59e0b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;">24M</span>
+                                <span style="font-size:0.82rem;font-weight:700;color:#fcd34d;margin-top:4px;">Voller Preisschutz + VIP-Mehrwerte</span>
                             </div>
-                            <h3 class="octo-card-h3">24-Monate-Preisschutz-Tarif</h3>
+                            <h3 class="octo-card-h3">ALPHA PREMIUM 24 – Das VIP-Paket</h3>
                             <p class="octo-card-p">
-                                Jedes Jahr über steigende Strompreise ärgern? Mit ALPHA PREMIUM sichern wir deinen günstigen Tarif volle zwei Jahre lang verbindlich ab.
+                                24 Monate volle Preisgarantie plus fester Ansprechpartner in Dortmund, jährlicher Abschlags- &amp; Rechnungs-Check, Umzugs-Concierge und 15-Min. Energie-Sparcheck.
                             </p>
                         </div>
                         <div>
-                            <button type="button" class="octo-btn-outline" data-select-tariff="alpha-premium" style="width:100%;">Zum 24-Monats-Tarif</button>
+                            <button type="button" class="octo-btn-outline" data-select-tariff="alpha-premium" style="width:100%;">Zum Premium-Tarif</button>
                         </div>
                     </div>
                 </div>
