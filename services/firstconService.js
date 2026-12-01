@@ -1046,7 +1046,7 @@ async function submitOrderToFirstcon(orderPayload) {
                 ZipCode: cleanPlz
             },
             Birthday: formatBirthdayForFirstcon(orderPayload.birthDate),
-            CellPhone: String(orderPayload.phone || '023139989390').trim(),
+            CellPhone: String(orderPayload.phone || '023197889791').trim(),
             ContactTypeId: '1',
             Email: String(orderPayload.email || '').trim(),
             Firstname: String(orderPayload.firstName || '').trim(),

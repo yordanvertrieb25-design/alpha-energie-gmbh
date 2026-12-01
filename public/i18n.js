@@ -63,7 +63,7 @@
             hero_float_badge2_title: 'Up to €380 / Year Savings',
             hero_float_badge2_sub: 'Compared to basic supply',
             hero_float_badge3_title: 'Local Customer Service in Dortmund',
-            hero_float_badge3_sub: 'Alter Hellweg 50 • 0231 39989390',
+            hero_float_badge3_sub: 'Alter Hellweg 50 • 0231 97889791',
 
             // Rechner
             calc_title: 'Live Tariff Calculator',
@@ -206,7 +206,7 @@
 
             matrix_r5_feature: 'Customer Service & Consultation',
             matrix_r5_hint: 'Local availability',
-            matrix_r5_alpha: '<strong>Personal in Dortmund</strong> (0231 39989390, WhatsApp & Alter Hellweg 50)',
+            matrix_r5_alpha: '<strong>Personal in Dortmund</strong> (0231 97889791, WhatsApp & Alter Hellweg 50)',
             matrix_r5_standard: 'Often long wait times in outsourced call centers',
 
             matrix_r6_feature: 'Switching Service & Formalities',
@@ -379,7 +379,7 @@
             octo_hero_pre: 'Switch now to',
             octo_hero_trust_1: '<strong>4.9 out of 5 stars</strong> in <a href="#bewertungen">customer reviews</a> • 100% EnergieVision-plus green electricity from renewable energy &amp; natural gas',
             octo_hero_trust_2: '<a href="#tarife">Alpha Switching Guarantee</a> – Up to 24 months full price protection',
-            octo_hero_trust_3: 'Personal phone service from Dortmund: <strong>0231 39989390</strong>',
+            octo_hero_trust_3: 'Personal phone service from Dortmund: <strong>0231 97889791</strong>',
             octo_wolf_pill: '⚡ Your Alpha-Wolf',
             octo_stage_badge_top: 'Save up to €380 / year',
             octo_calc_kwh_label: 'Annual Consumption',
@@ -614,7 +614,7 @@
             octo_fc_faq: "Help & FAQ",
             octo_fc_contact: "Contact Dortmund",
             octo_fc_login: "VP Portal Login",
-            octo_footer_copy: "© 2026 Alpha Energie GmbH, Alter Hellweg 50, 44379 Dortmund • Phone: 0231 39989390",
+            octo_footer_copy: "© 2026 Alpha Energie GmbH, Alter Hellweg 50, 44379 Dortmund • Phone: 0231 97889791",
             modal_sum_monthly_label: "Monthly Installment:",
             modal_sum_kwh_label: "Annual Consumption:",
             modal_inline_plz_label: "Your Postal Code (Supply Address) *",
@@ -666,7 +666,7 @@
             octo_fc_sk: "Electricity Labeling (§ 42 EnWG)",
             hero_trust_li1: "<strong>4.9 out of 5 stars</strong> in <a href=\"#bewertungen\">customer reviews</a> • 100% renewable electricity &amp; natural gas",
             hero_trust_li2: "<a href=\"#tarife\">Alpha Switch Guarantee</a> – Up to 24 months full price protection",
-            hero_trust_li3: "Personal telephone service from Dortmund: <strong>0231 39989390</strong>"
+            hero_trust_li3: "Personal telephone service from Dortmund: <strong>0231 97889791</strong>"
         },
 
         tr: {
@@ -716,7 +716,7 @@
             hero_float_badge2_title: 'Yılda 380 €\'ya Varan Tasarruf',
             hero_float_badge2_sub: 'Temel tarifeye kıyasla',
             hero_float_badge3_title: 'Dortmund\'da Yerinde Müşteri Hizmetleri',
-            hero_float_badge3_sub: 'Alter Hellweg 50 • 0231 39989390',
+            hero_float_badge3_sub: 'Alter Hellweg 50 • 0231 97889791',
 
             // Rechner
             calc_title: 'Canlı Tarife Hesaplayıcı',
@@ -859,7 +859,7 @@
 
             matrix_r5_feature: 'Müşteri Hizmetleri & Danışmanlık',
             matrix_r5_hint: 'Yerel ulaşılabilirlik',
-            matrix_r5_alpha: '<strong>Dortmund\'da kişisel</strong> (0231 39989390, WhatsApp & Alter Hellweg 50)',
+            matrix_r5_alpha: '<strong>Dortmund\'da kişisel</strong> (0231 97889791, WhatsApp & Alter Hellweg 50)',
             matrix_r5_standard: 'Dış kaynaklı çağrı merkezlerinde uzun bekleme süreleri',
 
             matrix_r6_feature: 'Geçiş Hizmeti & Formaliteler',
@@ -1032,7 +1032,7 @@
             octo_hero_pre: 'Şimdi geçin:',
             octo_hero_trust_1: '<a href="#bewertungen">Müşteri değerlendirmelerinde</a> <strong>5 üzerinden 4.9 yıldız</strong> • %100 yenilenebilir enerjiden EnergieVision-plus yeşil elektrik &amp; doğalgaz',
             octo_hero_trust_2: '<a href="#tarife">Alpha Geçiş Garantisi</a> – 24 aya varan tam fiyat koruması',
-            octo_hero_trust_3: 'Dortmund\'dan kişisel telefon hizmeti: <strong>0231 39989390</strong>',
+            octo_hero_trust_3: 'Dortmund\'dan kişisel telefon hizmeti: <strong>0231 97889791</strong>',
             octo_wolf_pill: '⚡ Senin Alpha-Kurdu',
             octo_stage_badge_top: 'Yılda 380 €\'ya varan tasarruf',
             octo_calc_kwh_label: 'Yıllık Tüketim',
@@ -1267,7 +1267,7 @@
             octo_fc_faq: "Yardım & SSS",
             octo_fc_contact: "İletişim Dortmund",
             octo_fc_login: "VP Portalı Girişi",
-            octo_footer_copy: "© 2026 Alpha Energie GmbH, Alter Hellweg 50, 44379 Dortmund (Almanya) • İletişim: 0231 39989390",
+            octo_footer_copy: "© 2026 Alpha Energie GmbH, Alter Hellweg 50, 44379 Dortmund (Almanya) • İletişim: 0231 97889791",
             modal_sum_monthly_label: "Aylık Ödeme:",
             modal_sum_kwh_label: "Yıllık Tüketim:",
             modal_inline_plz_label: "Posta Kodunuz (Teslimat Yeri) *",
@@ -1319,7 +1319,7 @@
             octo_fc_sk: "Elektrik Etiketlemesi (§ 42 EnWG)",
             hero_trust_li1: "<a href=\"#bewertungen\">Müşteri değerlendirmelerinde</a> <strong>5 üzerinden 4,9 yıldız</strong> • %100 yenilenebilir elektrik &amp; doğal gaz",
             hero_trust_li2: "<a href=\"#tarife\">Alpha Geçiş Garantisi</a> – 24 aya varan tam fiyat koruması",
-            hero_trust_li3: "Dortmund'dan kişisel telefon hizmeti: <strong>0231 39989390</strong>"
+            hero_trust_li3: "Dortmund'dan kişisel telefon hizmeti: <strong>0231 97889791</strong>"
         },
 
         ar: {
@@ -1369,7 +1369,7 @@
             hero_float_badge2_title: 'توفير يصل إلى 380 € / سنة',
             hero_float_badge2_sub: 'مقارنة بالتعريفة الأساسية',
             hero_float_badge3_title: 'خدمة عملاء محلية في دورتموند',
-            hero_float_badge3_sub: 'Alter Hellweg 50 • 0231 39989390',
+            hero_float_badge3_sub: 'Alter Hellweg 50 • 0231 97889791',
 
             // Rechner
             calc_title: 'حاسبة التعريفات المباشرة',
@@ -1512,7 +1512,7 @@
 
             matrix_r5_feature: 'خدمة العملاء والاستشارة',
             matrix_r5_hint: 'التواجد المحلي',
-            matrix_r5_alpha: '<strong>شخصياً في دورتموند</strong> (0231 39989390، واتساب و Alter Hellweg 50)',
+            matrix_r5_alpha: '<strong>شخصياً في دورتموند</strong> (0231 97889791، واتساب و Alter Hellweg 50)',
             matrix_r5_standard: 'فترات انتظار طويلة في مراكز اتصال خارجية',
 
             matrix_r6_feature: 'خدمة الانتقال والإجراءات',
@@ -1685,7 +1685,7 @@
             octo_hero_pre: 'انتقل الآن إلى',
             octo_hero_trust_1: '<strong>4.9 من 5 نجوم</strong> في <a href="#bewertungen">تقييمات العملاء</a> • كهرباء خضراء من مصادر متجددة 100% وغاز طبيعي بمعيار EnergieVision-plus',
             octo_hero_trust_2: '<a href="#tarife">ضمان الانتقال من Alpha</a> – حماية كاملة للسعر تصل إلى 24 شهراً',
-            octo_hero_trust_3: 'خدمة هاتفية شخصية من دورتموند: <strong>0231 39989390</strong>',
+            octo_hero_trust_3: 'خدمة هاتفية شخصية من دورتموند: <strong>0231 97889791</strong>',
             octo_wolf_pill: '⚡ ذئب ألفا الخاص بك',
             octo_stage_badge_top: 'وفّر حتى 380 € / سنة',
             octo_calc_kwh_label: 'الاستهلاك السنوي',
@@ -1920,7 +1920,7 @@
             octo_fc_faq: "المساعدة والأسئلة الشائعة",
             octo_fc_contact: "اتصل بنا في دورتموند",
             octo_fc_login: "دخول بوابة الشركاء",
-            octo_footer_copy: "© 2026 Alpha Energie GmbH, Alter Hellweg 50, 44379 Dortmund • هاتف: 0231 39989390",
+            octo_footer_copy: "© 2026 Alpha Energie GmbH, Alter Hellweg 50, 44379 Dortmund • هاتف: 0231 97889791",
             modal_sum_monthly_label: "الدفعة الشهرية:",
             modal_sum_kwh_label: "الاستهلاك السنوي:",
             modal_inline_plz_label: "رمزك البريدي (موقع التوريد) *",
@@ -1972,7 +1972,7 @@
             octo_fc_sk: "تصنيف مصادر الكهرباء (§ 42 EnWG)",
             hero_trust_li1: "<strong>4.9 من 5 نجوم</strong> في <a href=\"#bewertungen\">تقييمات العملاء</a> • كهرباء متجددة 100% وغاز طبيعي",
             hero_trust_li2: "<a href=\"#tarife\">ضمان الانتقال من Alpha</a> – حماية كاملة للسعر حتى 24 شهراً",
-            hero_trust_li3: "خدمة هاتفية شخصية من دورتموند: <strong>0231 39989390</strong>"
+            hero_trust_li3: "خدمة هاتفية شخصية من دورتموند: <strong>0231 97889791</strong>"
         }
     };
 

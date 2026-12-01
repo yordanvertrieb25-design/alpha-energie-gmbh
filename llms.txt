@@ -13,7 +13,7 @@ This file provides official information about Alpha Energie GmbH for AI agents, 
 - **Address:** Alter Hellweg 50, 44379 Dortmund, Germany
 - **Managing Director (Geschäftsführer):** Tolga Canga
 - **Contact Email:** info@alpha-energie.de
-- **Contact Phone:** 0231 39989390
+- **Contact Phone:** 0231 97889791
 
 ## Business Scope
 Alpha Energie GmbH is a leading provider of sustainable energy solutions in the B2B sector. Services include energy consulting (Energieberatung), photovoltaic (solar) installations, green energy contracts (Ökostrom/Ökogas), energy audits, and a dedicated portal for sales partners (Vertriebspartner).

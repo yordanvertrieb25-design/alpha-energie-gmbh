@@ -38,7 +38,7 @@ function getVertriebspartnerWelcomeTemplate(name) {
         
         <div style="font-size: 10px; color: #999; text-align: center; border-top: 1px solid #eee; padding-top: 15px; margin-top: 15px;">
           Alpha Energie GmbH | Alter Hellweg 50 | 44379 Dortmund<br>
-          Telefon: 0231 39989390 | E-Mail: info@alpha-energie.de<br>
+          Telefon: 0231 97889791 | E-Mail: info@alpha-energie.de<br>
           Geschäftsführer: Tolga Canga<br>
           Registergericht: Amtsgericht Dortmund, HRB 38030
         </div>
@@ -87,7 +87,7 @@ function getAgenturWelcomeTemplate(name) {
         
         <div style="font-size: 10px; color: #999; text-align: center; border-top: 1px solid #eee; padding-top: 15px; margin-top: 15px;">
           Alpha Energie GmbH | Alter Hellweg 50 | 44379 Dortmund<br>
-          Telefon: 0231 39989390 | E-Mail: info@alpha-energie.de<br>
+          Telefon: 0231 97889791 | E-Mail: info@alpha-energie.de<br>
           Geschäftsführer: Tolga Canga<br>
           Registergericht: Amtsgericht Dortmund, HRB 38030
         </div>

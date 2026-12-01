@@ -2349,7 +2349,7 @@ app.post('/api/order/submit', async (req, res) => {
                             </ol>
                             <p style="color: #64748b; font-size: 0.9rem; margin-top: 30px;">
                                 Alpha Energie GmbH • Alter Hellweg 50, 44379 Dortmund<br>
-                                Kundenservice: 0231 39989390 • E-Mail: info@alpha-energie.de
+                                Kundenservice: 0231 97889791 • E-Mail: info@alpha-energie.de
                             </p>
                         </div>
                     `;
@@ -2587,7 +2587,7 @@ function generateLegalConfirmationPdfBuffer(details) {
 
     // Footer Divider & Legal Entities
     ops.push('0.82 0.86 0.90 RG 0.8 w 45 125 m 550 125 l S');
-    ops.push('BT /F2 8.5 Tf 0.2 0.26 0.35 rg 45 108 Td ' + toPdfWinAnsiString('Alpha Energie GmbH  |  Alter Hellweg 50, 44379 Dortmund  |  Tel.: 0231 39989390  |  info@alpha-energie.de') + ' Tj ET');
+    ops.push('BT /F2 8.5 Tf 0.2 0.26 0.35 rg 45 108 Td ' + toPdfWinAnsiString('Alpha Energie GmbH  |  Alter Hellweg 50, 44379 Dortmund  |  Tel.: 0231 97889791  |  info@alpha-energie.de') + ' Tj ET');
     ops.push('BT /F1 8 Tf 0.35 0.42 0.52 rg 45 94 Td ' + toPdfWinAnsiString('Leistungserbringer / Vertragspartner der Energielieferverträge: Alpha Energie - Eine Marke der Firstcon GmbH,') + ' Tj ET');
     ops.push('BT /F1 8 Tf 0.35 0.42 0.52 rg 45 82 Td ' + toPdfWinAnsiString('Untere Schrangenstraße 4, 21335 Lüneburg  |  Amtsgericht Lüneburg HRB 202031  |  Geschäftsführung: Jowana Lohmöller, Malte Steinmetz') + ' Tj ET');
 
@@ -2811,7 +2811,7 @@ app.post('/api/kuendigung/submit', async (req, res) => {
         </p>
       </div>
       <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 24px;font-size:0.78rem;color:#64748b;text-align:center;line-height:1.55;">
-        <strong>Alpha Energie GmbH</strong> • Alter Hellweg 50, 44379 Dortmund • Tel.: 0231 39989390 • info@alpha-energie.de<br>
+        <strong>Alpha Energie GmbH</strong> • Alter Hellweg 50, 44379 Dortmund • Tel.: 0231 97889791 • info@alpha-energie.de<br>
         Leistungserbringer / Vertragspartner der Energielieferverträge: <strong>Alpha Energie – Eine Marke der Firstcon GmbH</strong>, Untere Schrangenstraße 4, 21335 Lüneburg (Amtsgericht Lüneburg HRB 202031, vertreten durch Jowana Lohmöller &amp; Malte Steinmetz)
       </div>
     </div>
@@ -3146,7 +3146,7 @@ function getPartnerRegistrationConfirmationHtml(fullName, email, phone, experien
             <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px 28px; font-size: 0.8rem; color: #64748b; text-align: center; line-height: 1.6;">
                 <strong style="color: #334155;">Alpha Energie GmbH</strong><br>
                 Alter Hellweg 50 | 44379 Dortmund<br>
-                Telefon: <a href="tel:023139989390" style="color: #64748b; text-decoration: none;">0231 39989390</a> | E-Mail: <a href="mailto:info@alpha-energie.de" style="color: #64748b; text-decoration: none;">info@alpha-energie.de</a><br>
+                Telefon: <a href="tel:023197889791" style="color: #64748b; text-decoration: none;">0231 97889791</a> | E-Mail: <a href="mailto:info@alpha-energie.de" style="color: #64748b; text-decoration: none;">info@alpha-energie.de</a><br>
                 Geschäftsführer: Tolga Canga | Registergericht: Amtsgericht Dortmund, HRB 38030<br>
                 <a href="https://alpha-energie.de" target="_blank" style="color: #ef8a00; text-decoration: none; font-weight: 600; margin-top: 6px; display: inline-block;">www.alpha-energie.de</a>
             </div>
@@ -3231,7 +3231,7 @@ function getAppointmentConfirmationHtml(name, email, phone, dateFormatted, time)
                     <tr>
                         <td style="vertical-align: top; width: 28px; color: #ff7a00; font-size: 1rem; font-weight: 700; line-height: 1.4;">3.</td>
                         <td style="vertical-align: top; padding-left: 8px; color: #334155; font-size: 0.92rem;">
-                            <strong>Termin ändern oder absagen:</strong> Solltest Du den Termin verschieben müssen, antworte einfach kurz auf diese E-Mail oder rufe uns unter <a href="tel:023139989390" style="color: #0284c7; text-decoration: underline;">0231 39989390</a> an.
+                            <strong>Termin ändern oder absagen:</strong> Solltest Du den Termin verschieben müssen, antworte einfach kurz auf diese E-Mail oder rufe uns unter <a href="tel:023197889791" style="color: #0284c7; text-decoration: underline;">0231 97889791</a> an.
                         </td>
                     </tr>
                 </table>
@@ -3247,7 +3247,7 @@ function getAppointmentConfirmationHtml(name, email, phone, dateFormatted, time)
             <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px 28px; font-size: 0.8rem; color: #64748b; text-align: center; line-height: 1.6;">
                 <strong style="color: #334155;">Alpha Energie GmbH</strong><br>
                 Alter Hellweg 50 | 44379 Dortmund<br>
-                Telefon: <a href="tel:023139989390" style="color: #64748b; text-decoration: none;">0231 39989390</a> | E-Mail: <a href="mailto:info@alpha-energie.de" style="color: #64748b; text-decoration: none;">info@alpha-energie.de</a><br>
+                Telefon: <a href="tel:023197889791" style="color: #64748b; text-decoration: none;">0231 97889791</a> | E-Mail: <a href="mailto:info@alpha-energie.de" style="color: #64748b; text-decoration: none;">info@alpha-energie.de</a><br>
                 Geschäftsführer: Tolga Canga | Registergericht: Amtsgericht Dortmund, HRB 38030<br>
                 <a href="https://alpha-energie.de" target="_blank" style="color: #ef8a00; text-decoration: none; font-weight: 600; margin-top: 6px; display: inline-block;">www.alpha-energie.de</a>
             </div>
@@ -3606,7 +3606,7 @@ app.post('/api/admin/partner-applications/:id/send-master-data-email', authentic
                 <div style="font-size: 0.85rem; color: #666;">
                     <strong>Alpha Energie GmbH</strong><br>
                     Alter Hellweg 50 | 44379 Dortmund<br>
-                    Telefon: 0231 39989390<br>
+                    Telefon: 0231 97889791<br>
                     E-Mail: info@alpha-energie.de<br>
                     Geschäftsführer: Tolga Canga<br>
                     Registergericht: Amtsgericht Dortmund, HRB 38030
@@ -4739,7 +4739,7 @@ async function ensureDemoPartnersSeeded() {
                 fullName: 'Alpha Energie Admin',
                 companyName: 'Alpha Energie GmbH',
                 legalForm: 'GmbH',
-                phone: '0231 39989390',
+                phone: '0231 97889791',
                 street: 'Alter Hellweg',
                 houseNr: '50',
                 plz: '44379',
@@ -5796,7 +5796,7 @@ function buildCreditNotePdfBuffer(rawPayout, rawPartner) {
     ops.push('0.82 0.86 0.90 RG 0.8 w 45 120 m 550 120 l S');
     ops.push('BT /F1 8 Tf 0.35 0.42 0.52 rg 45 104 Td ' + toPdfWinAnsiString('Hinweis gem. § 14 Abs. 2 UStG: Dieses Dokument gilt als Abrechnung im Gutschriftsverfahren. Sofern keine Umsatzsteuer ausgewiesen ist,') + ' Tj ET');
     ops.push('BT /F1 8 Tf 0.35 0.42 0.52 rg 45 92 Td ' + toPdfWinAnsiString('erfolgt die Abrechnung steuerfrei gem. § 19 UStG (Kleinunternehmerregelung) bzw. § 4 Nr. 11 UStG.') + ' Tj ET');
-    ops.push('BT /F2 8.5 Tf 0.15 0.22 0.32 rg 45 75 Td ' + toPdfWinAnsiString('Alpha Energie GmbH  |  Alter Hellweg 50, 44379 Dortmund  |  Tel.: 0231 39989390  |  info@alpha-energie.de') + ' Tj ET');
+    ops.push('BT /F2 8.5 Tf 0.15 0.22 0.32 rg 45 75 Td ' + toPdfWinAnsiString('Alpha Energie GmbH  |  Alter Hellweg 50, 44379 Dortmund  |  Tel.: 0231 97889791  |  info@alpha-energie.de') + ' Tj ET');
 
     const streamContent = ops.join('\n');
     const objects = [
