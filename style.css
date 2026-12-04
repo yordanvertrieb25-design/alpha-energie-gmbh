@@ -9818,3 +9818,367 @@ body.octo-orange-body .octo-btn-solid-orange.octo-btn-premium:hover {
         margin-top: 4px;
     }
 }
+
+/* ==========================================================================
+   STROMSTEUERSENKUNG 2027 INFO-SECTION & HINWEISBOXEN
+   ========================================================================== */
+.octo-stromsteuer-section {
+    background: #ffffff;
+    padding: 40px 0;
+    scroll-margin-top: 100px;
+}
+
+.octo-stromsteuer-section--compact {
+    padding: 28px 0;
+}
+
+.octo-stromsteuer-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 22px;
+    border: 2px solid rgba(249, 178, 51, 0.72);
+    background: linear-gradient(135deg, #fffdf9 0%, #fff7ed 55%, #ffffff 100%);
+    box-shadow: 0 16px 40px rgba(233, 94, 36, 0.10);
+    padding: 32px;
+}
+
+.octo-stromsteuer-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #f9b233 0%, #f99239 52%, #e95e24 100%);
+}
+
+.octo-stromsteuer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: stretch;
+}
+
+.octo-stromsteuer-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+}
+
+.octo-stromsteuer-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    max-width: 100%;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+}
+
+.octo-stromsteuer-badge svg {
+    flex-shrink: 0;
+}
+
+.octo-stromsteuer-h2 {
+    font-size: clamp(1.38rem, 2.2vw, 1.85rem);
+    font-weight: 800;
+    color: #1c1917;
+    line-height: 1.22;
+    margin: 12px 0 10px 0;
+    overflow-wrap: break-word;
+}
+
+.octo-stromsteuer-lead {
+    font-size: 0.96rem;
+    line-height: 1.62;
+    color: #44403c;
+    margin: 0 0 16px 0;
+    overflow-wrap: break-word;
+}
+
+.octo-stromsteuer-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #1c1917;
+}
+
+.octo-stromsteuer-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+}
+
+.octo-stromsteuer-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.octo-stromsteuer-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.octo-stromsteuer-facts {
+    background: #ffffff;
+    border: 1.5px solid rgba(249, 178, 51, 0.5);
+    border-radius: 18px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: 0 8px 24px rgba(28, 25, 23, 0.05);
+    min-width: 0;
+}
+
+.octo-stromsteuer-compare {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+}
+
+.octo-stromsteuer-step {
+    padding: 11px 12px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.octo-stromsteuer-step.before {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+}
+
+.octo-stromsteuer-step.after {
+    background: #f0fdf4;
+    border: 1.5px solid #86efac;
+    color: #166534;
+}
+
+.octo-stromsteuer-step-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    opacity: 0.88;
+}
+
+.octo-stromsteuer-step-val {
+    font-size: 0.96rem;
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+}
+
+.octo-stromsteuer-arrow {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #fff7ed;
+    border: 1px solid rgba(249, 178, 51, 0.6);
+    color: #e95e24;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin: 0 auto;
+}
+
+.octo-stromsteuer-highlight {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+    border: 1.5px solid #86efac;
+    border-radius: 14px;
+    padding: 14px 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.octo-stromsteuer-highlight-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #166534;
+}
+
+.octo-stromsteuer-highlight-val {
+    font-size: clamp(1.55rem, 2.4vw, 2rem);
+    font-weight: 800;
+    color: #15803d;
+    line-height: 1.15;
+}
+
+.octo-stromsteuer-highlight-sub {
+    display: inline-block;
+    margin-top: 2px;
+    background: #ffffff;
+    color: #15803d;
+    border: 1px solid #86efac;
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+.octo-stromsteuer-examples {
+    border-top: 1px dashed rgba(249, 178, 51, 0.45);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.84rem;
+    color: #44403c;
+}
+
+.octo-stromsteuer-ex-title {
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #9a3412;
+    margin-bottom: 2px;
+}
+
+.octo-stromsteuer-ex-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.octo-stromsteuer-ex-row strong {
+    color: #15803d;
+    font-weight: 800;
+}
+
+.octo-calc-stromsteuer-strip,
+.octo-tarife-stromsteuer-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 11px 15px;
+    border-radius: 12px;
+    background: #fffbeb;
+    border: 1.5px solid rgba(249, 178, 51, 0.65);
+    color: #78350f;
+    font-size: 0.85rem;
+    line-height: 1.48;
+}
+
+.octo-tarife-stromsteuer-notice {
+    margin-top: 22px;
+}
+
+.octo-stromsteuer-strip-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fef3c7;
+    color: #d97706;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.order-summary-stromsteuer-note {
+    margin-top: 0.55rem;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    color: #166534;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.order-summary-stromsteuer-note svg {
+    flex-shrink: 0;
+}
+
+body.octo-orange-body .octo-faq-highlight-card {
+    grid-column: 1 / -1;
+    border: 2px solid #f9b233 !important;
+    background: linear-gradient(135deg, #fffdf7 0%, #fff7ed 100%) !important;
+    box-shadow: 0 12px 30px rgba(233, 94, 36, 0.10);
+}
+
+@media (max-width: 960px) {
+    .octo-stromsteuer-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .octo-stromsteuer-card {
+        padding: 22px 18px;
+    }
+}
+
+@media (max-width: 640px) {
+    .octo-stromsteuer-section {
+        padding: 28px 0;
+    }
+
+    .octo-stromsteuer-section--compact {
+        padding: 20px 0;
+    }
+
+    .octo-stromsteuer-compare {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .octo-stromsteuer-arrow {
+        transform: rotate(90deg);
+    }
+
+    .octo-stromsteuer-actions a {
+        width: 100%;
+        text-align: center;
+        box-sizing: border-box;
+        justify-content: center;
+    }
+
+    .octo-stromsteuer-ex-row {
+        font-size: 0.82rem;
+    }
+}

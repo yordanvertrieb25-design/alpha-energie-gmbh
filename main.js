@@ -1205,7 +1205,62 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Backward-compatible reference
         const tariffSpecs = stromTariffSpecs;
 
+        function syncStromsteuerVisibility(branch) {
+            const activeBranch = branch || currentBranch || 'strom';
+            const isElectricityBranch = activeBranch !== 'gas';
+            const calcStrip = document.getElementById('calcStromsteuerNotice');
+            if (calcStrip) {
+                calcStrip.style.display = isElectricityBranch ? 'flex' : 'none';
+            }
+            const tarifeStrip = document.getElementById('tarifeStromsteuerNotice');
+            if (tarifeStrip) {
+                tarifeStrip.style.display = isElectricityBranch ? 'flex' : 'none';
+            }
+        }
+
+        function syncOrderModalStromsteuerNote(branch) {
+            const summaryCard = document.getElementById('orderSummaryCard');
+            if (!summaryCard) return;
+            const activeOrderModal = document.getElementById('orderModal');
+            const activeBranch = branch || (activeOrderModal && activeOrderModal.dataset.activeBranch) || currentBranch || 'strom';
+            const isElectricityBranch = activeBranch !== 'gas';
+
+            let noteEl = document.getElementById('orderSummaryStromsteuerNote');
+            if (!noteEl) {
+                noteEl = document.createElement('div');
+                noteEl.id = 'orderSummaryStromsteuerNote';
+                noteEl.className = 'order-summary-stromsteuer-note';
+                const savingsRef = document.getElementById('orderSummarySavings');
+                if (savingsRef && savingsRef.parentNode === summaryCard) {
+                    savingsRef.insertAdjacentElement('afterend', noteEl);
+                } else {
+                    summaryCard.appendChild(noteEl);
+                }
+            }
+
+            if (!isElectricityBranch) {
+                noteEl.style.display = 'none';
+                return;
+            }
+
+            const curLang = (window.i18n && typeof window.i18n.getLanguage === 'function') ? window.i18n.getLanguage() : 'de';
+            const noteTextByLang = {
+                de: 'Stromsteuersenkung ab 01.01.2027 (rund 2,32 ct/kWh inkl. MwSt.) wird vollständig weitergegeben.',
+                en: 'Electricity tax cut from 01/01/2027 (approx. 2.32 ct/kWh incl. VAT) will be passed on in full.',
+                tr: '01.01.2027 elektrik vergisi indirimi (KDV dahil yakl. 2,32 ct/kWh) eksiksiz yansıtılır.',
+                ar: 'سيتم تمرير خفض ضريبة الكهرباء اعتباراً من 01.01.2027 (نحو 2.32 سنت/ك.و.س شامل الضريبة) بالكامل.'
+            };
+            const text = noteTextByLang[curLang] || noteTextByLang.de;
+            noteEl.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>${text}</span>`;
+            noteEl.style.display = 'flex';
+        }
+
         function recalculateTariffs() {
+            syncStromsteuerVisibility(currentBranch);
+            const openOrderModalEl = document.getElementById('orderModal');
+            if (openOrderModalEl && openOrderModalEl.style.display === 'flex') {
+                syncOrderModalStromsteuerNote(openOrderModalEl.dataset.activeBranch || currentBranch);
+            }
             if (!calcKwh) return;
             const currentSpecs = getActiveSpecs();
             const defaultKwh = currentBranch === 'gas' ? 12000 : (currentBranch === 'waerme' ? 6000 : 2500);
@@ -2123,6 +2178,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const totalKwh = Math.max(500, parseInt(calcKwh && calcKwh.value ? calcKwh.value : '6000', 10) || 6000);
                 syncHtNtFromTotalKwh(totalKwh);
                 updateMeterTypeUI();
+                syncStromsteuerVisibility(currentBranch);
                 recalculateTariffs();
                 const activePlz = (calcPlz && /^\d{5}$/.test(calcPlz.value)) ? calcPlz.value : '';
                 if (activePlz) {
@@ -2394,6 +2450,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     }
                 }
                 updateMeterTypeUI();
+                syncStromsteuerVisibility(currentBranch);
                 recalculateTariffs();
 
                 const activePlz = (calcPlz && /^\d{5}$/.test(calcPlz.value)) ? calcPlz.value : '';
@@ -2721,6 +2778,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         // Initial run (never auto-calculates without a valid 5-digit PLZ)
         updateMeterTypeUI();
+        syncStromsteuerVisibility(currentBranch);
         recalculateTariffs();
         if (calcPlz && /^\d{5}$/.test(calcPlz.value)) {
             syncLiveFirstconCalculation(calcPlz.value, undefined, currentBranch);
@@ -3340,6 +3398,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             refreshModalStep1Calculation();
             syncOrderLegalLinks(branch, selectedOrderData.firstconTariffId);
+            if (orderModal) {
+                orderModal.dataset.activeBranch = branch;
+            }
+            syncOrderModalStromsteuerNote(branch);
 
             showModalStep(1);
             orderModal.style.display = 'flex';
