@@ -9255,7 +9255,7 @@ html body .octo-calc-row > div:last-child {
     html body.octo-orange-body .octo-consumption-group,
     html body.octo-orange-body .octo-consumption-group.is-htnt-mode {
         display: grid !important;
-        grid-template-columns: minmax(100px, 0.66fr) minmax(0, 1.34fr) !important;
+        grid-template-columns: minmax(0, 1fr) !important;
         gap: 8px !important;
     }
 
