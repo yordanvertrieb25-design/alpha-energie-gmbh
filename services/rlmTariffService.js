@@ -2241,11 +2241,11 @@ async function buildValidatedGraphqlOrderPayload(params = {}, matchedTariff = nu
 }
 
 /**
- * Updates an existing Offer/Draft slot in the portal (default `orderId: "172"`) via `UpdateOrderByProductOffer`
+ * Updates an existing Offer/Draft slot in the portal (default `orderId: "264"`) via `UpdateOrderByProductOffer`
  * so the portal generates the exact `Angebot.pdf` and `Auftragsformular.pdf` for the given tariff & customer data.
  */
 async function syncVpOrderForPdfGeneration(params = {}, matchedTariff = null) {
-    const targetOrderId = String(params.orderId || '172');
+    const targetOrderId = String(params.orderId || '264');
     const built = await buildValidatedGraphqlOrderPayload(params, matchedTariff);
     const { salesNumber: _omitSalesNumber, ...orderBaseForUpdate } = built.orderBase;
     const gqlRes = await vpGraphql(
@@ -2278,7 +2278,7 @@ async function syncVpOrderForPdfGeneration(params = {}, matchedTariff = null) {
  * via `UpdateOrderByProductOffer` + `InvokeWorkflowAction(actionKey: "get-all-order-files")`.
  */
 async function generateVpOrderDocuments(params = {}, matchedTariff = null) {
-    let targetOrderId = String(params.orderId || '172');
+    let targetOrderId = String(params.orderId || '264');
     let meta = null;
     let address = null;
 
@@ -2303,7 +2303,7 @@ async function generateVpOrderDocuments(params = {}, matchedTariff = null) {
 
     const input = {
         productId: Number(params.productId || meta.productId) || (meta.isGas ? 1574 : 1586),
-        orderId: String(targetOrderId || '172'),
+        orderId: String(targetOrderId || '264'),
         salesNumber: Number(params.salesNumber || params.vp || params.partnerNumber || params.partnerCode || meta.salesNumber) || 10011,
         productType: meta.productType,
         productTypeFilter: {
@@ -2634,7 +2634,7 @@ async function getRlmBlankoPdfs(params = {}) {
         // Fetch live from portal if forced or if no Blanko-PDF exists on disk yet
         if (forceRefresh || !pureBlankoBuffer) {
             const docs = await generateVpOrderDocuments({
-                orderId: params.orderId || '172',
+                orderId: params.orderId || '264',
                 productId: pid,
                 branch: tariffMeta.branch || 'strom',
                 measurement: tariffMeta.measurement || 'RLM',
@@ -2678,7 +2678,7 @@ async function getRlmBlankoPdfs(params = {}) {
         } else if (!disk.hasExactPidTariffOnDisk) {
             // If this is a brand-new tariff ID discovered in the portal, refresh its specific tariff PDF asynchronously in background
             generateVpOrderDocuments({
-                orderId: '172',
+                orderId: '264',
                 productId: pid,
                 branch: tariffMeta.branch || 'strom',
                 measurement: tariffMeta.measurement || 'RLM',
@@ -3234,7 +3234,7 @@ async function createVpPortalOffer(params = {}, matchedTariff = null) {
             const workflowDocs = await generateVpOrderDocuments(
                 {
                     ...params,
-                    orderId: vpOrderId || '172',
+                    orderId: vpOrderId || '264',
                     productId: meta.productId,
                     salesNumber: meta.salesNumber,
                     syncOrderFirst: !vpOrderId
