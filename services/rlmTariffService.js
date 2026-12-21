@@ -2218,6 +2218,8 @@ async function buildValidatedGraphqlOrderPayload(params = {}, matchedTariff = nu
             businessSectorStr,
             loadProfile,
             loadProfileName,
+            meterType: meterType || (isGas ? '' : 'MME'),
+            meterId: params.meterId || undefined,
             salesNumber,
             companyName,
             legalForm,
@@ -2316,7 +2318,7 @@ async function generateVpOrderDocuments(params = {}, matchedTariff = null) {
             meterId: '',
             meterSize: '',
             meterTariff: '',
-            meterType: meta.isGas ? '' : 'MME'
+            meterType: meta.isGas ? '' : String(params.meterType || meta.meterType || 'MME')
         },
         contractDate: new Date().toISOString().slice(0, 10),
         billingAddress: {
