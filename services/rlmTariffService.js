@@ -664,14 +664,23 @@ function normalizeDeliveryStart(dateInput) {
 }
 
 /**
- * Normalize gridLayer / Druckstufe to LOW | MEDIUM | HIGH
+ * Normalize gridLayer / Druckstufe (preserves all 7 GraphQL enums for Strom; maps to LOW | MEDIUM | HIGH for Gas)
  */
-function normalizeGridLayer(input) {
+function normalizeGridLayer(input, isGas = false) {
     const val = String(input || 'LOW').trim().toUpperCase();
-    if (['MEDIUM', 'MITTEL', 'MITTELSPANNUNG', 'MITTELDRUCK', 'MD', 'MS'].includes(val)) {
+    const extendedElectricityEnums = [
+        'MEDIUM_WITH_CONVERSION_TO_LOW',
+        'MEDIUM_WITH_MEASUREMENT_IN_LOW',
+        'HIGH_WITH_CONVERSION_TO_MEDIUM',
+        'HIGH_WITH_MEASUREMENT_IN_MEDIUM'
+    ];
+    if (!isGas && extendedElectricityEnums.includes(val)) {
+        return val;
+    }
+    if (['MEDIUM', 'MITTEL', 'MITTELSPANNUNG', 'MITTELDRUCK', 'MD', 'MS'].includes(val) || val.startsWith('MEDIUM_WITH_')) {
         return 'MEDIUM';
     }
-    if (['HIGH', 'HOCH', 'HOCHSPANNUNG', 'HOCHDRUCK', 'HD', 'HS'].includes(val)) {
+    if (['HIGH', 'HOCH', 'HOCHSPANNUNG', 'HOCHDRUCK', 'HD', 'HS'].includes(val) || val.startsWith('HIGH_WITH_')) {
         return 'HIGH';
     }
     return 'LOW';
@@ -1309,7 +1318,7 @@ async function calculateRlmTariffs(params = {}) {
     const usageHoursExact = peakLoad > 0 ? round2(consumption / peakLoad) : usageHours;
     const usageHoursZone = usageHours >= 2500 ? '>= 2.500 h/a' : '< 2.500 h/a';
 
-    const gridLayer = normalizeGridLayer(params.gridLayer || params.netzebene || params.druckstufe);
+    const gridLayer = normalizeGridLayer(params.gridLayer || params.netzebene || params.druckstufe, isGas);
     const deliveryStart = normalizeDeliveryStart(params.deliveryStart || params.lieferbeginn);
     const surchargeCt = parseFloat(params.surchargeCt ?? params.aufschlagCt ?? params.provisionCt ?? 0) || 0;
     const baseSurchargeEur = parseFloat(params.baseSurchargeEur ?? params.grundpreisAufschlag ?? 0) || 0;
@@ -1756,14 +1765,18 @@ async function getRlmPortalOptions(branch = 'strom') {
         productType,
         gridLayers: isGas
             ? [
-                { value: 'LOW', label: 'Niederdruck (ND)' },
-                { value: 'MEDIUM', label: 'Mitteldruck (MD)' },
-                { value: 'HIGH', label: 'Hochdruck (HD)' }
+                { value: 'LOW', label: 'niedrig' },
+                { value: 'MEDIUM', label: 'Mittel' },
+                { value: 'HIGH', label: 'Hoch' }
             ]
             : [
-                { value: 'LOW', label: 'Niederspannung (NS)' },
-                { value: 'MEDIUM', label: 'Mittelspannung (MS)' },
-                { value: 'HIGH', label: 'Hochspannung (HS)' }
+                { value: 'LOW', label: 'niedrig' },
+                { value: 'MEDIUM_WITH_CONVERSION_TO_LOW', label: 'Mittel mit Umwandlung zu niedrig' },
+                { value: 'MEDIUM_WITH_MEASUREMENT_IN_LOW', label: 'Mittel mit Messung in niedrig' },
+                { value: 'MEDIUM', label: 'Mittel' },
+                { value: 'HIGH_WITH_CONVERSION_TO_MEDIUM', label: 'Hoch mit Umwandlung zu mittel' },
+                { value: 'HIGH_WITH_MEASUREMENT_IN_MEDIUM', label: 'Hoch mit Messung in mittel' },
+                { value: 'HIGH', label: 'Hoch' }
             ],
         measurements: [
             { value: 'RLM', label: 'RLM (Registrierende Leistungsmessung ab 100.000 kWh)' },
