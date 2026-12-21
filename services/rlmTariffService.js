@@ -12,6 +12,7 @@ const PLAYWRIGHT_REFRESH_SCRIPT = 'c:/Users/Alpha Energie Server/Desktop/Newslet
 
 let cachedCookies = null;
 let lastRefreshAt = 0;
+let lastDiskMtimeMs = 0;
 let refreshPromise = null;
 
 // In-memory caches for ultra-fast responses (< 350ms)
@@ -170,8 +171,39 @@ function loadCookiesFromDisk() {
 
     if (bestCookies) {
         cachedCookies = bestCookies;
+        if (bestTime > lastDiskMtimeMs) {
+            lastDiskMtimeMs = bestTime;
+        }
     }
     return cachedCookies || {};
+}
+
+/**
+ * Reload cookies from disk if another process or script rotated vp_portal_tokens.json / session_vp_portal.json.
+ * Prevents "Token reuse detected" 401 errors when multiple processes share the token file.
+ */
+function syncCookiesFromDiskIfNewer() {
+    let newestDiskTime = 0;
+    try {
+        if (fs.existsSync(LOCAL_TOKENS_PATH)) {
+            newestDiskTime = Math.max(newestDiskTime, fs.statSync(LOCAL_TOKENS_PATH).mtimeMs);
+        }
+    } catch (_) {}
+    try {
+        if (fs.existsSync(EXTERNAL_SESSION_PATH)) {
+            newestDiskTime = Math.max(newestDiskTime, fs.statSync(EXTERNAL_SESSION_PATH).mtimeMs);
+        }
+    } catch (_) {}
+
+    if (!cachedCookies || (newestDiskTime > 0 && newestDiskTime > lastDiskMtimeMs + 50)) {
+        const prevSession = cachedCookies ? cachedCookies.session : null;
+        loadCookiesFromDisk();
+        if (cachedCookies && cachedCookies.session && cachedCookies.session !== prevSession) {
+            lastRefreshAt = Date.now();
+        }
+        return true;
+    }
+    return false;
 }
 
 /**
@@ -185,6 +217,7 @@ function saveCookiesToDisk(cookiesObj) {
             updatedAt: new Date().toISOString(),
             cookies: cachedCookies
         }, null, 2), 'utf8');
+        lastDiskMtimeMs = fs.statSync(LOCAL_TOKENS_PATH).mtimeMs;
     } catch (err) {
         console.warn('[RLM-API] Could not write local vp_portal_tokens.json:', err.message);
     }
@@ -210,6 +243,7 @@ function saveCookiesToDisk(cookiesObj) {
                     }
                 }
                 fs.writeFileSync(EXTERNAL_SESSION_PATH, JSON.stringify(state, null, 2), 'utf8');
+                lastDiskMtimeMs = Math.max(lastDiskMtimeMs, fs.statSync(EXTERNAL_SESSION_PATH).mtimeMs);
             }
         }
     } catch (err) {
@@ -218,6 +252,9 @@ function saveCookiesToDisk(cookiesObj) {
 }
 
 function buildCookieHeader(cookiesObj) {
+    if (!cookiesObj) {
+        syncCookiesFromDiskIfNewer();
+    }
     const obj = cookiesObj || cachedCookies || loadCookiesFromDisk();
     return Object.entries(obj)
         .filter(([, v]) => v !== undefined && v !== null && v !== '')
@@ -230,6 +267,14 @@ function buildCookieHeader(cookiesObj) {
  * Takes ~150ms and rotates both `session` (1h) and `refresh_token` (30d).
  */
 async function refreshVpSessionViaHttp() {
+    const prevSession = cachedCookies ? cachedCookies.session : null;
+    const diskReloaded = syncCookiesFromDiskIfNewer();
+    if (diskReloaded && cachedCookies && cachedCookies.session && cachedCookies.session !== prevSession && (Date.now() - lastDiskMtimeMs < 15 * 60 * 1000)) {
+        console.log('[RLM-API] Adopted fresh VP portal session from disk (avoiding duplicate token rotation)');
+        lastRefreshAt = Date.now();
+        return cachedCookies;
+    }
+
     const cookies = cachedCookies || loadCookiesFromDisk();
     if (!cookies || !cookies.refresh_token) {
         throw new Error('No refresh_token available for HTTP session refresh');
@@ -352,13 +397,13 @@ async function ensureFreshVpSession(force = false) {
     return refreshPromise;
 }
 
-// Keep the VP portal session warm in the background every 35 minutes (unless disabled on relay worker)
+// Keep the VP portal session warm in the background every 25 minutes (unless disabled on relay worker)
 if (process.env.DISABLE_RLM_KEEPALIVE !== '1') {
     const keepAliveTimer = setInterval(() => {
-        refreshVpSessionViaHttp().catch(err => {
+        ensureFreshVpSession(true).catch(err => {
             console.warn('[RLM-API] Background session keep-alive warning:', err.message);
         });
-    }, 35 * 60 * 1000);
+    }, 25 * 60 * 1000);
     if (typeof keepAliveTimer.unref === 'function') {
         keepAliveTimer.unref();
     }
@@ -369,9 +414,11 @@ if (process.env.DISABLE_RLM_KEEPALIVE !== '1') {
  * with automatic 401 token refresh and retry.
  */
 async function vpGraphql(operationName, query, variables = {}, retried = false) {
+    syncCookiesFromDiskIfNewer();
     if (!cachedCookies) {
         loadCookiesFromDisk();
     }
+    const usedSession = cachedCookies ? cachedCookies.session : null;
 
     const res = await fetch(VP_GRAPHQL_URL, {
         method: 'POST',
@@ -394,6 +441,10 @@ async function vpGraphql(operationName, query, variables = {}, retried = false) 
         ));
 
     if (isUnauthenticated && !retried) {
+        const reloaded = syncCookiesFromDiskIfNewer();
+        if (reloaded && cachedCookies && cachedCookies.session && cachedCookies.session !== usedSession) {
+            return vpGraphql(operationName, query, variables, true);
+        }
         await ensureFreshVpSession(true);
         return vpGraphql(operationName, query, variables, true);
     }
@@ -406,7 +457,71 @@ async function vpGraphql(operationName, query, variables = {}, retried = false) 
 }
 
 /**
- * Resolve city and street for a German PLZ via the RLM Portal GraphQL API (cached in memory).
+ * Fast public fallback for German PLZ -> City & Streets (OpenPLZ API + Zippopotam)
+ * Ensures <250ms response time even if the VP GraphQL session is currently refreshing.
+ */
+async function fetchAddressViaOpenPlzFallback(cleanZip, preferredCity = '') {
+    let cities = [];
+    let streets = [];
+
+    try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2500);
+        const [locRes, strRes] = await Promise.all([
+            fetch(`https://openplzapi.org/de/Localities?postalCode=${encodeURIComponent(cleanZip)}`, {
+                headers: { 'Accept': 'application/json', 'User-Agent': DEFAULT_USER_AGENT },
+                signal: ctrl.signal
+            }).catch(() => null),
+            fetch(`https://openplzapi.org/de/Streets?postalCode=${encodeURIComponent(cleanZip)}&page=1&pageSize=50`, {
+                headers: { 'Accept': 'application/json', 'User-Agent': DEFAULT_USER_AGENT },
+                signal: ctrl.signal
+            }).catch(() => null)
+        ]);
+        clearTimeout(timer);
+
+        if (locRes && locRes.ok) {
+            const locData = await locRes.json().catch(() => []);
+            if (Array.isArray(locData)) {
+                cities = Array.from(new Set(locData.map(item => item && item.name ? String(item.name).trim() : '').filter(Boolean)));
+            }
+        }
+        if (strRes && strRes.ok) {
+            const strData = await strRes.json().catch(() => []);
+            if (Array.isArray(strData)) {
+                const targetCity = preferredCity || cities[0] || '';
+                const filtered = targetCity
+                    ? strData.filter(item => !item.locality || String(item.locality).toLowerCase() === targetCity.toLowerCase())
+                    : strData;
+                const sourceList = filtered.length > 0 ? filtered : strData;
+                streets = Array.from(new Set(sourceList.map(item => item && item.name ? String(item.name).trim() : '').filter(Boolean)));
+            }
+        }
+    } catch (_) {}
+
+    if (cities.length === 0) {
+        try {
+            const ctrl2 = new AbortController();
+            const timer2 = setTimeout(() => ctrl2.abort(), 2000);
+            const zippoRes = await fetch(`https://api.zippopotam.us/de/${encodeURIComponent(cleanZip)}`, {
+                headers: { 'Accept': 'application/json' },
+                signal: ctrl2.signal
+            }).catch(() => null);
+            clearTimeout(timer2);
+            if (zippoRes && zippoRes.ok) {
+                const zippoData = await zippoRes.json().catch(() => null);
+                if (zippoData && Array.isArray(zippoData.places)) {
+                    cities = Array.from(new Set(zippoData.places.map(p => p && p['place name'] ? String(p['place name']).trim() : '').filter(Boolean)));
+                }
+            }
+        } catch (_) {}
+    }
+
+    return { cities, streets };
+}
+
+/**
+ * Resolve city and street for a German PLZ via the RLM Portal GraphQL API (cached in memory)
+ * with non-blocking timeout and OpenPLZ fallback so the UI never hangs on session refreshes.
  */
 async function resolveDeliveryAddress({ plz, city, street, houseNumber, lookupOnly }) {
     const cleanZip = String(plz || '44379').replace(/\D/g, '').padStart(5, '0').slice(0, 5);
@@ -431,52 +546,83 @@ async function resolveDeliveryAddress({ plz, city, street, houseNumber, lookupOn
 
     const cached = addressCache.get(cleanZip);
     let citiesInZip = cached ? cached.cities : null;
+    let streetsInCity = (cached && (!resolvedCity || cached.city === resolvedCity) && cached.streets) ? cached.streets : null;
 
-    if (!citiesInZip) {
-        const cityRes = await vpGraphql(
-            'AddressSearchCity',
-            `query AddressSearchCity($address: ProductFinder_addressSearchInput!, $usecase: ProductFinder_addressSearchUsecaseEnum) {
-                addressSearchCity: productFinder_addressSearch(address: $address, usecase: $usecase) {
-                    zip
-                    city
-                }
-            }`,
-            { address: { country: 'DE', zip: cleanZip }, usecase: 'PRODUCT_AVAILABILITY' }
-        );
-        const list = (cityRes.data && cityRes.data.addressSearchCity) || [];
-        citiesInZip = Array.from(new Set(list.map(item => item.city).filter(Boolean)));
+    // Only attempt live VP GraphQL if no slow Playwright refresh is currently blocking, and cap at 2000ms
+    if ((!citiesInZip || !streetsInCity) && !refreshPromise) {
+        try {
+            await Promise.race([
+                (async () => {
+                    if (!citiesInZip) {
+                        const cityRes = await vpGraphql(
+                            'AddressSearchCity',
+                            `query AddressSearchCity($address: ProductFinder_addressSearchInput!, $usecase: ProductFinder_addressSearchUsecaseEnum) {
+                                addressSearchCity: productFinder_addressSearch(address: $address, usecase: $usecase) {
+                                    zip
+                                    city
+                                }
+                            }`,
+                            { address: { country: 'DE', zip: cleanZip }, usecase: 'PRODUCT_AVAILABILITY' }
+                        );
+                        const list = (cityRes.data && cityRes.data.addressSearchCity) || [];
+                        citiesInZip = Array.from(new Set(list.map(item => item.city).filter(Boolean)));
+                    }
+
+                    const targetCity = resolvedCity || (citiesInZip && citiesInZip[0]) || '';
+                    if (!streetsInCity && targetCity) {
+                        const streetRes = await vpGraphql(
+                            'AddressSearchStreet',
+                            `query AddressSearchStreet($address: ProductFinder_addressSearchInput!, $usecase: ProductFinder_addressSearchUsecaseEnum) {
+                                addressSearchStreet: productFinder_addressSearch(address: $address, usecase: $usecase) {
+                                    zip
+                                    street
+                                }
+                            }`,
+                            { address: { country: 'DE', zip: cleanZip, city: targetCity }, usecase: 'PRODUCT_AVAILABILITY' }
+                        );
+                        const sList = (streetRes.data && streetRes.data.addressSearchStreet) || [];
+                        streetsInCity = Array.from(new Set(sList.map(item => item.street).filter(Boolean)));
+                        if (citiesInZip && citiesInZip.length > 0 && streetsInCity.length > 0) {
+                            addressCache.set(cleanZip, {
+                                cities: citiesInZip,
+                                city: targetCity,
+                                streets: streetsInCity
+                            });
+                        }
+                    }
+                })(),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('VP_ADDRESS_LOOKUP_TIMEOUT')), 2000))
+            ]);
+        } catch (err) {
+            console.warn(`[RLM-API] Live address lookup for PLZ ${cleanZip} fell back to OpenPLZ (${err.message})`);
+            ensureFreshVpSession().catch(() => {});
+        }
     }
 
-    if (!resolvedCity) {
-        resolvedCity = citiesInZip[0] || (lookupOnly ? '' : 'Dortmund');
-    }
-
-    let streetsInCity = (cached && cached.city === resolvedCity && cached.streets) ? cached.streets : null;
-    if (!streetsInCity && resolvedCity) {
-        const streetRes = await vpGraphql(
-            'AddressSearchStreet',
-            `query AddressSearchStreet($address: ProductFinder_addressSearchInput!, $usecase: ProductFinder_addressSearchUsecaseEnum) {
-                addressSearchStreet: productFinder_addressSearch(address: $address, usecase: $usecase) {
-                    zip
-                    street
-                }
-            }`,
-            { address: { country: 'DE', zip: cleanZip, city: resolvedCity }, usecase: 'PRODUCT_AVAILABILITY' }
-        );
-        const sList = (streetRes.data && streetRes.data.addressSearchStreet) || [];
-        streetsInCity = Array.from(new Set(sList.map(item => item.street).filter(Boolean)));
-        if (citiesInZip.length > 0 && streetsInCity.length > 0) {
+    // Instant OpenPLZ / Zippopotam fallback if VP GraphQL timed out, was refreshing, or returned empty
+    if (!citiesInZip || citiesInZip.length === 0 || !streetsInCity || streetsInCity.length === 0) {
+        const fb = await fetchAddressViaOpenPlzFallback(cleanZip, resolvedCity || (citiesInZip && citiesInZip[0]) || '');
+        if ((!citiesInZip || citiesInZip.length === 0) && fb.cities.length > 0) {
+            citiesInZip = fb.cities;
+        }
+        if ((!streetsInCity || streetsInCity.length === 0) && fb.streets.length > 0) {
+            streetsInCity = fb.streets;
+        }
+        if (citiesInZip && citiesInZip.length > 0 && streetsInCity && streetsInCity.length > 0) {
             addressCache.set(cleanZip, {
                 cities: citiesInZip,
-                city: resolvedCity,
+                city: resolvedCity || citiesInZip[0],
                 streets: streetsInCity
             });
         }
     }
-    if (!streetsInCity) {
-        streetsInCity = [];
-    }
 
+    if (!citiesInZip) citiesInZip = [];
+    if (!streetsInCity) streetsInCity = [];
+
+    if (!resolvedCity) {
+        resolvedCity = citiesInZip[0] || (lookupOnly ? '' : 'Dortmund');
+    }
     if (!resolvedStreet) {
         resolvedStreet = streetsInCity[0] || (lookupOnly ? '' : 'Hauptstraße');
     }
@@ -1094,6 +1240,21 @@ function buildTariffVariantsForProduct({
     return variants;
 }
 
+function normalizeContractOrderType(rawValue, fallback = 'CHANGE_PROVIDER') {
+    const normalized = String(rawValue || '').trim().toUpperCase();
+    if (!normalized) return fallback;
+    if (['NEW', 'NEUEINZUG', 'NEU-EINZUG', 'EINZUG', 'MOVE_IN', 'MOVEIN'].includes(normalized)) {
+        return 'NEW';
+    }
+    if (['CONTRACT_MODIFICATION', 'VERTRAGSVERLAENGERUNG', 'VERLAENGERUNG', 'MODIFICATION'].includes(normalized)) {
+        return 'CONTRACT_MODIFICATION';
+    }
+    if (['CHANGE_PROVIDER', 'LIEFERANTENWECHSEL', 'WECHSEL'].includes(normalized)) {
+        return 'CHANGE_PROVIDER';
+    }
+    return fallback;
+}
+
 /**
  * Main entry point: Query RLM Portal (`vp.alpha-energie.de/api/graphql`) for live B2B/RLM tariffs,
  * network fees, levies, taxes, and calculate exact monthly Abschläge (Netto & Brutto).
@@ -1176,6 +1337,7 @@ async function calculateRlmTariffs(params = {}) {
     });
 
     // Step 2: Helper to query FindProductOffer for a specific (measurement, consumption, deliveryStart) tuple
+    const calcOrderType = normalizeContractOrderType(params.contractOrderType || params.auftragsart, 'NEW');
     const buildOfferPromise = (meas, offerCons, dStart) => {
         const mGasMeterId = parseInt(params.meterId || (meas === 'RLM' ? 65 : 5), 10);
         const sTypes = isGas
@@ -1186,7 +1348,7 @@ async function calculateRlmTariffs(params = {}) {
                     gridLayer,
                     measurement: meas,
                     meterId: mGasMeterId,
-                    contractOrderType: 'NEW',
+                    contractOrderType: calcOrderType,
                     consumption: offerCons,
                     deliveryStart: dStart,
                     ...(meas === 'RLM' ? { usageHours, peakLoad } : {})
@@ -1199,7 +1361,7 @@ async function calculateRlmTariffs(params = {}) {
                     gridLayer,
                     measurement: meas,
                     meterType,
-                    contractOrderType: 'NEW',
+                    contractOrderType: calcOrderType,
                     consumption: offerCons,
                     deliveryStart: dStart,
                     ...(meas === 'RLM' ? { usageHours, peakLoad } : {})
@@ -1254,9 +1416,9 @@ async function calculateRlmTariffs(params = {}) {
     const offerQueries = [];
     const rlmOfferCons = (!isGas && measurement === 'RLM' && consumption === 100000)
         ? 100001
-        : ((!isGas && measurement === 'RLM' && consumption === 1000000)
+        : ((measurement === 'RLM' && consumption === 1000000)
             ? 1000001
-            : ((isGas && measurement === 'RLM' && consumption <= 1000000) ? 1000001 : consumption));
+            : consumption);
 
     offerQueries.push(buildOfferPromise(measurement, measurement === 'RLM' ? rlmOfferCons : consumption, deliveryStart));
 
@@ -1547,30 +1709,36 @@ async function getRlmPortalOptions(branch = 'strom') {
     let usedFallback = false;
 
     try {
-        const [sectorsRes, profilesRes, metersRes] = await Promise.all([
-            vpGraphql(
-                'GetBusinessSectorsList',
-                `query GetBusinessSectorsList($productType: [ProductFinder_ProductTypeEnum!]) {
-                    productFinder_getBusinessSectorsList(productType: $productType) { id name }
-                }`,
-                { productType: [productType] }
-            ),
-            vpGraphql(
-                'GetLoadProfiles',
-                `query GetLoadProfiles($productType: ProductFinder_ProductTypeEnum) {
-                    productFinder_getLoadProfiles(productType: $productType) { id name code description }
-                }`,
-                { productType }
-            ),
-            isGas
-                ? vpGraphql(
-                    'ProductFinder_metersGas',
-                    `query ProductFinder_metersGas($input: ProductFinder_metersGasInput!) {
-                        productFinder_metersGas(input: $input) { meterId meterType meterSize meterAttribute pressureLevel }
+        if (refreshPromise) {
+            throw new Error('VP session refresh currently in progress');
+        }
+        const [sectorsRes, profilesRes, metersRes] = await Promise.race([
+            Promise.all([
+                vpGraphql(
+                    'GetBusinessSectorsList',
+                    `query GetBusinessSectorsList($productType: [ProductFinder_ProductTypeEnum!]) {
+                        productFinder_getBusinessSectorsList(productType: $productType) { id name }
                     }`,
-                    { input: { measurement: 'RLM' } }
-                )
-                : Promise.resolve({ data: {} })
+                    { productType: [productType] }
+                ),
+                vpGraphql(
+                    'GetLoadProfiles',
+                    `query GetLoadProfiles($productType: ProductFinder_ProductTypeEnum) {
+                        productFinder_getLoadProfiles(productType: $productType) { id name code description }
+                    }`,
+                    { productType }
+                ),
+                isGas
+                    ? vpGraphql(
+                        'ProductFinder_metersGas',
+                        `query ProductFinder_metersGas($input: ProductFinder_metersGasInput!) {
+                            productFinder_metersGas(input: $input) { meterId meterType meterSize meterAttribute pressureLevel }
+                        }`,
+                        { input: { measurement: 'RLM' } }
+                    )
+                    : Promise.resolve({ data: {} })
+            ]),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('VP_OPTIONS_TIMEOUT')), 2000))
         ]);
 
         businessSectors = (sectorsRes.data && sectorsRes.data.productFinder_getBusinessSectorsList) || null;
@@ -1578,7 +1746,8 @@ async function getRlmPortalOptions(branch = 'strom') {
         gasMeters = (metersRes.data && metersRes.data.productFinder_metersGas) || [];
     } catch (err) {
         usedFallback = true;
-        console.warn('[RLM-API] getRlmPortalOptions live fetch failed, returning static fallback options:', err.message);
+        console.warn('[RLM-API] getRlmPortalOptions live fetch failed/timed out, returning static fallback options:', err.message);
+        ensureFreshVpSession().catch(() => {});
     }
 
     const result = {
@@ -1711,22 +1880,41 @@ async function fetchPdfBufferFromSignedUrl(signedUrl) {
 async function buildValidatedGraphqlOrderPayload(params = {}, matchedTariff = null) {
     const isGas = String(params.branch || params.sparte || (matchedTariff && matchedTariff.branch) || 'strom').toLowerCase() === 'gas';
     const productType = isGas ? 'SPECIAL_CONTRACT_GAS' : 'SPECIAL_CONTRACT_ELECTRICITY';
-    const measurement = String(params.measurement || params.messung || (matchedTariff && matchedTariff.measurement) || 'RLM').toUpperCase() === 'SLP' ? 'SLP' : 'RLM';
-    const consumption = parseInt(params.consumption || params.verbrauch || params.jahresverbrauch || 100000, 10) || 100000;
+    const productId = parseInt(params.productId || (matchedTariff && matchedTariff.productId) || (isGas ? 1574 : 1586), 10) || (isGas ? 1574 : 1586);
+    const matchedTariffMatchesProduct = Boolean(
+        matchedTariff &&
+        matchedTariff.measurement &&
+        (!productId || !matchedTariff.productId || Number(matchedTariff.productId) === productId)
+    );
+    const effectiveMeasRaw = matchedTariffMatchesProduct
+        ? matchedTariff.measurement
+        : (params.measurement || params.messung || (matchedTariff && matchedTariff.measurement) || 'RLM');
+    const measurement = String(effectiveMeasRaw).toUpperCase() === 'SLP' ? 'SLP' : 'RLM';
+    let consumption = parseInt(params.consumption || params.verbrauch || params.jahresverbrauch || 100000, 10) || 100000;
+    if ([1579, 1585].includes(productId) && consumption === 100000) {
+        consumption = 100001;
+    } else if ([1580, 1588, 1581, 1582].includes(productId) && consumption === 1000000) {
+        consumption = 1000001;
+    }
     const peakLoad = measurement === 'RLM' ? (parseInt(params.peakLoad || params.leistungKw || params.jahreshoechstleistung || Math.max(1, Math.round(consumption / 2500)), 10) || 40) : null;
     const usageHours = measurement === 'RLM'
         ? (parseInt(params.usageHours || params.benutzungsstunden, 10) || Math.round(consumption / peakLoad))
         : null;
     const gridLayer = toGraphqlGridLayer(params.gridLayer || params.netzebene || params.druckstufe || (matchedTariff && matchedTariff.gridLayer) || 'LOW');
     const deliveryStart = String(params.deliveryStart || params.lieferbeginn || (matchedTariff && matchedTariff.deliveryFrom) || '2026-05-01').slice(0, 10);
-    const productId = parseInt(params.productId || (matchedTariff && matchedTariff.productId) || (isGas ? 1574 : 1586), 10) || (isGas ? 1574 : 1586);
     const surchargeCt = parseFloat(params.surchargeCt ?? params.aufschlagCt ?? (matchedTariff && matchedTariff.surchargeCtNetto) ?? 0) || 0;
     const baseSurchargeEur = parseFloat(params.baseSurchargeEur ?? params.grundpreisAufschlag ?? 0) || 0;
     const businessSectorInt = parseInt(params.businessSector || params.brancheId || (isGas ? 35 : 6), 10) || (isGas ? 35 : 6);
     const businessSectorStr = String(businessSectorInt);
     const businessSectorName = String(params.businessSectorName || 'Gewerbe allgemein');
-    const loadProfile = String(params.loadProfile || params.lastprofilId || (isGas ? '6' : '69'));
-    const loadProfileName = String(params.loadProfileName || (isGas ? 'Standard' : 'NPR'));
+    const defaultLoadProfile = isGas ? '6' : (measurement === 'SLP' ? '25' : '69');
+    const loadProfile = String(params.loadProfile || params.lastprofilId || defaultLoadProfile);
+    const defaultLoadProfileName = isGas
+        ? 'Standard'
+        : (measurement === 'SLP'
+            ? (loadProfile === '25' ? 'G0' : (loadProfile === '64' ? 'NHA' : 'G0'))
+            : 'NPR');
+    const loadProfileName = String(params.loadProfileName || defaultLoadProfileName);
     const salesNumber = parseInt(params.salesNumber || params.vp || params.partnerNumber || params.partnerCode || 10011, 10) || 10011;
 
     const address = await resolveDeliveryAddress({
@@ -1757,7 +1945,14 @@ async function buildValidatedGraphqlOrderPayload(params = {}, matchedTariff = nu
         params.contractDurationMonths || params.laufzeit || (matchedTariff && matchedTariff.contractDurationMonths) || 12,
         10
     ) || 12;
-    const contractOrderType = params.contractOrderType === 'NEW' ? 'CHANGE_PROVIDER' : (params.contractOrderType || 'CHANGE_PROVIDER');
+    const contractOrderType = normalizeContractOrderType(params.contractOrderType || params.auftragsart, 'CHANGE_PROVIDER');
+    const rawReading = params.currentMeterReading !== undefined && params.currentMeterReading !== null && String(params.currentMeterReading).trim() !== ''
+        ? Number(String(params.currentMeterReading).replace(',', '.'))
+        : NaN;
+    const currentMeterReading = Number.isFinite(rawReading) && rawReading >= 0 ? rawReading : undefined;
+    const rawReadingDate = String(params.currentMeterReadingDate || '').trim().slice(0, 10);
+    const currentMeterReadingDate = /^\d{4}-\d{2}-\d{2}$/.test(rawReadingDate) ? rawReadingDate : undefined;
+    const currentContractId = String(params.currentContractId || '').trim() || undefined;
 
     const rawSigningMethod = String(params.signingMethod || '').toUpperCase().trim();
     const explicitOrderMode =
@@ -1836,22 +2031,38 @@ async function buildValidatedGraphqlOrderPayload(params = {}, matchedTariff = nu
         )
         : null;
 
+    const [startY, startM, startD] = deliveryStart.split('-').map(Number);
+    const deliveryEnd = (startY && startM)
+        ? new Date(Date.UTC(startY, (startM - 1) + contractDurationMonths, (startD || 1) - 1)).toISOString().slice(0, 10)
+        : `${Number(deliveryStart.slice(0, 4)) + Math.max(1, Math.round(contractDurationMonths / 12)) - 1}-12-31`;
+    const isEonProduct = [1577, 1578, 1579, 1580, 1581, 1582, 1583, 1584, 1585, 1586, 1587, 1588].includes(productId);
+    const contractTimeframe = {
+        timeSeries: isEonProduct ? Math.max(1, Math.round(contractDurationMonths / 12)) : contractDurationMonths,
+        timeSeriesType: isEonProduct ? 'YEAR' : 'MONTH',
+        contractDurationMonths,
+        deliveryStart,
+        deliveryEnd
+    };
+    const meterType = !isGas ? String(params.meterType || 'MME') : undefined;
+
     const contractOrderData = {
         meterNumber,
+        ...(meterType ? { meterType } : {}),
         ...(maloId ? { marketLocationId: maloId } : {}),
         deliveryDate: deliveryStart,
         deliveryASAP: Boolean(params.deliveryASAP),
+        contractTimeframe,
         contractDuration: contractDurationMonths,
         readableContractDuration: `${contractDurationMonths} Monate`,
         ...(previousProvider ? { previousProvider } : {}),
+        ...(contractOrderType === 'NEW' && currentMeterReading !== undefined ? { currentMeterReading } : {}),
+        ...(contractOrderType === 'NEW' && currentMeterReadingDate ? { currentMeterReadingDate } : {}),
+        ...(contractOrderType === 'NEW' && currentContractId ? { currentContractId } : {}),
         loadProfile,
         loadProfileName,
         exceeds30KTwoTimesPerYear: false,
         hasIms: false,
-        networkProvider: address.networkProvider || {
-            id: 375,
-            name: 'Stadtwerke Energie Jena-Pößneck GmbH'
-        },
+        ...(address.networkProvider ? { networkProvider: address.networkProvider } : {}),
         deliveryStart,
         gridLayer,
         measurement,
@@ -1884,8 +2095,12 @@ async function buildValidatedGraphqlOrderPayload(params = {}, matchedTariff = nu
 
     const validatedSalutation = salutationPair.de === 'Frau' ? 'Frau' : 'Herr';
 
+    // Our logged-in VP-Portal session is VP 10011 (Alpha Energie GmbH).
+    // In AddOrderByProductOffer, `salesNumber` is ONLY allowed for Downline VPs (e.g. 16305);
+    // passing our own account's salesNumber (10011) throws "salesNumber 10011 is not in your Downline! (10011)".
+    // Omitting `salesNumber` automatically books the order under the logged-in account (10011).
     const orderBase = {
-        salesNumber,
+        ...(salesNumber && Number(salesNumber) !== 10011 ? { salesNumber } : {}),
         orderBaseData: {
             contractHolder: {
                 personType: 'COMMERCIAL',
@@ -1920,10 +2135,22 @@ async function buildValidatedGraphqlOrderPayload(params = {}, matchedTariff = nu
                     paymentType: 'DEBIT_CHARGE',
                     paymentType_DEBIT_CHARGE: {
                         bankAccount: {
-                            iban: cleanIban,
-                            ...(accountHolder ? { owner: accountHolder } : {})
+                            iban: cleanIban
                         },
-                        bankAccountHolderIsDifferent
+                        bankAccountHolderIsDifferent,
+                        ...(bankAccountHolderIsDifferent ? {
+                            bankAccountHolder: {
+                                personType: 'COMMERCIAL',
+                                companyName: accountHolder
+                            },
+                            bankAccountHolderAddress: {
+                                country: 'DE',
+                                zip: address.zip,
+                                city: address.city,
+                                street: address.street,
+                                houseNumber: address.houseNumber
+                            }
+                        } : {})
                     }
                 }
                 : {
@@ -1963,7 +2190,7 @@ async function buildValidatedGraphqlOrderPayload(params = {}, matchedTariff = nu
                         additionalData: { pairList: [] },
                         surcharge: [
                             { priceType: 'WORK_PRICE', surcharge: surchargeCt },
-                            { priceType: 'BASE_PRICE', surcharge: baseSurchargeEur }
+                            ...(baseSurchargeEur > 0 ? [{ priceType: 'BASE_PRICE', surcharge: baseSurchargeEur }] : [])
                         ],
                         [`contractOrderType_${contractOrderType}`]: contractOrderData
                     }
@@ -2020,6 +2247,7 @@ async function buildValidatedGraphqlOrderPayload(params = {}, matchedTariff = nu
 async function syncVpOrderForPdfGeneration(params = {}, matchedTariff = null) {
     const targetOrderId = String(params.orderId || '172');
     const built = await buildValidatedGraphqlOrderPayload(params, matchedTariff);
+    const { salesNumber: _omitSalesNumber, ...orderBaseForUpdate } = built.orderBase;
     const gqlRes = await vpGraphql(
         'UpdateOrderByProductOffer',
         `mutation UpdateOrderByProductOffer($order: UpdateOrderByProductOfferOrderInput!, $skipEventSubscription: Boolean) {
@@ -2028,7 +2256,7 @@ async function syncVpOrderForPdfGeneration(params = {}, matchedTariff = null) {
         {
             order: {
                 orderId: targetOrderId,
-                ...built.orderBase,
+                ...orderBaseForUpdate,
                 prepareForSigning: false
             },
             skipEventSubscription: false
@@ -2079,16 +2307,16 @@ async function generateVpOrderDocuments(params = {}, matchedTariff = null) {
         salesNumber: Number(params.salesNumber || params.vp || params.partnerNumber || params.partnerCode || meta.salesNumber) || 10011,
         productType: meta.productType,
         productTypeFilter: {
-            businessSector: String(params.workflowBusinessSector || (meta.isGas ? '35' : '36')),
+            businessSector: String(params.workflowBusinessSector || meta.businessSectorStr || (meta.isGas ? '35' : '6')),
             consumption: Number(meta.consumption) || 100000,
-            contractOrderType: 'NEW',
+            contractOrderType: String(meta.contractOrderType || 'CHANGE_PROVIDER'),
             deliveryStart: String(meta.deliveryStart || '2026-05-01').slice(0, 10),
-            loadProfile: String(meta.isGas ? '6' : '25'),
-            loadProfileName: 'Standard',
+            loadProfile: String(meta.loadProfile || (meta.isGas ? '6' : '25')),
+            loadProfileName: String(meta.loadProfileName || 'Standard'),
             meterId: '',
             meterSize: '',
             meterTariff: '',
-            meterType: ''
+            meterType: meta.isGas ? '' : 'MME'
         },
         contractDate: new Date().toISOString().slice(0, 10),
         billingAddress: {
@@ -2122,12 +2350,12 @@ async function generateVpOrderDocuments(params = {}, matchedTariff = null) {
             lastName: meta.lastName,
             academicTitle: '',
             fullName: `${meta.firstName} ${meta.lastName}`.trim(),
-            dateOfBirth: ''
+            dateOfBirth: String(meta.dateOfBirth || '')
         },
         orderProductData: {
-            meterNumber: '',
+            meterNumber: String(meta.meterNumber || ''),
             contractEnd: '',
-            marketLocationId: '',
+            marketLocationId: String(meta.maloId || ''),
             currentContractId: '',
             ownerType: '',
             reasonType: ''
@@ -2513,6 +2741,38 @@ async function getRlmBlankoPdfs(params = {}) {
     };
 }
 
+const activeRemoteSignPollers = new Map();
+
+function scheduleRemoteSignatureAutoComplete(orderId) {
+    const cleanId = String(orderId || '').trim();
+    if (!cleanId || activeRemoteSignPollers.has(cleanId)) return;
+
+    let attempts = 0;
+    const maxAttempts = 120; // ~40 minutes (every 20s)
+    const timer = setInterval(async () => {
+        attempts++;
+        if (attempts > maxAttempts) {
+            clearInterval(timer);
+            activeRemoteSignPollers.delete(cleanId);
+            return;
+        }
+        try {
+            const details = await getVpOrderSigningDetails(cleanId);
+            if (!details) return;
+            const statusUpper = String(details.confirmationStatus || '').toUpperCase();
+            const prodStatusUpper = String(details.orderProductStatus || '').toUpperCase();
+            if (statusUpper === 'ACCEPTED' || (prodStatusUpper && prodStatusUpper !== 'DRAFT')) {
+                clearInterval(timer);
+                activeRemoteSignPollers.delete(cleanId);
+            }
+        } catch (_err) {
+            // ignore transient polling errors
+        }
+    }, 20000);
+    if (typeof timer.unref === 'function') timer.unref();
+    activeRemoteSignPollers.set(cleanId, timer);
+}
+
 /**
  * Fetches live customer confirmation & signature status for a specific order via `RecordService_GetOrder`.
  */
@@ -2531,12 +2791,15 @@ async function getVpOrderSigningDetails(orderId) {
                 productList {
                     id
                     orderProductNumber
+                    orderProductStatus
+                    digitallySigned
                     status { id statusCode statusText }
                     signatureList { fieldId signatureFieldId signature }
                     customerConfirmation {
                         signingMethod
                         confirmationStatus
                         confirmationStatusDate
+                        customerAccepted
                         confirmationToken
                         presignedDownloadUrls { url fileId }
                         filesForReferenceObjects { id name fieldCoordinates }
@@ -2555,6 +2818,52 @@ async function getVpOrderSigningDetails(orderId) {
     const refFiles = Array.isArray(cc.filesForReferenceObjects) ? cc.filesForReferenceObjects : [];
     const presigned = Array.isArray(cc.presignedDownloadUrls) ? cc.presignedDownloadUrls : [];
     const sigList = Array.isArray(firstProd.signatureList) ? firstProd.signatureList : [];
+
+    let confirmationStatus = cc.confirmationStatus || 'PENDING';
+    let orderProductStatus = firstProd.orderProductStatus || null;
+
+    // Auto-finalize DIGITAL_REMOTE orders once customer has accepted & digitally signed via the email link
+    if (
+        cc.signingMethod === 'DIGITAL_REMOTE' &&
+        refFiles.length > 0 &&
+        (firstProd.digitallySigned === true || cc.customerAccepted === true) &&
+        confirmationStatus === 'PENDING' &&
+        ord.orderNumber
+    ) {
+        try {
+            const compRes = await vpGraphql(
+                'CompleteCustomerConfirmation',
+                `mutation CompleteCustomerConfirmation($dealNumber: ID!) {
+                    completeCustomerConfirmation(dealNumber: $dealNumber) {
+                        id
+                        orderNumber
+                        productList {
+                            orderProductStatus
+                            customerConfirmation {
+                                confirmationStatus
+                                confirmationStatusDate
+                            }
+                        }
+                    }
+                }`,
+                { dealNumber: String(ord.orderNumber) }
+            );
+            const compOrd = compRes && compRes.data && compRes.data.completeCustomerConfirmation;
+            const compProd = compOrd && Array.isArray(compOrd.productList) && compOrd.productList[0] ? compOrd.productList[0] : null;
+            if (compProd) {
+                if (compProd.orderProductStatus) orderProductStatus = compProd.orderProductStatus;
+                if (compProd.customerConfirmation && compProd.customerConfirmation.confirmationStatus) {
+                    confirmationStatus = compProd.customerConfirmation.confirmationStatus;
+                } else {
+                    confirmationStatus = 'ACCEPTED';
+                }
+            } else if (!compRes.errors || compRes.errors.length === 0) {
+                confirmationStatus = 'ACCEPTED';
+            }
+        } catch (compErr) {
+            console.warn('[RLM-API] Auto-CompleteCustomerConfirmation warning:', compErr.message);
+        }
+    }
 
     const presignedDocuments = presigned
         .filter(p => p && p.url)
@@ -2587,9 +2896,12 @@ async function getVpOrderSigningDetails(orderId) {
         createdAt: ord.createdAt,
         orderProductId: firstProd.id ? String(firstProd.id) : String(ord.id),
         orderProductNumber: firstProd.orderProductNumber || null,
+        orderProductStatus,
+        digitallySigned: Boolean(firstProd.digitallySigned),
+        customerAccepted: Boolean(cc.customerAccepted),
         status: firstProd.status || null,
         signingMethod: cc.signingMethod || null,
-        confirmationStatus: cc.confirmationStatus || 'PENDING',
+        confirmationStatus,
         confirmationStatusDate: cc.confirmationStatusDate || null,
         confirmationToken: cc.confirmationToken || null,
         pdfsReady: refFiles.length > 0,
@@ -2714,6 +3026,7 @@ async function createVpPortalOffer(params = {}, matchedTariff = null) {
     let signatureEmailSent = false;
 
     const shouldPrepareForSigning = ['DIGITAL_REMOTE', 'DIGITAL_LOCAL'].includes(meta.signingMethod);
+    const { salesNumber: _omitSalesNumber, ...orderBaseForUpdate } = orderBase;
 
     if (params.syncToVpPortal !== false) {
         if (!vpOrderId) {
@@ -2730,6 +3043,12 @@ async function createVpPortalOffer(params = {}, matchedTariff = null) {
                     vpOrderId = vpPortalResponse.id || vpPortalResponse._id || (vpPortalResponse.order && (vpPortalResponse.order.id || vpPortalResponse.order._id)) || null;
                     vpOrderNumber = vpPortalResponse.orderNumber || (vpPortalResponse.order && vpPortalResponse.order.orderNumber) || null;
                     if (vpOrderId) vpOrderId = String(vpOrderId);
+
+                    // IMPORTANT: Match native VP-Portal (`PJ` in _app): for a brand-new order (!vpOrderId),
+                    // ONLY call AddOrderByProductOffer (with isDraft: true for DIGITAL_REMOTE / DIGITAL_LOCAL).
+                    // Never call UpdateOrderByProductOffer(prepareForSigning: true) right after AddOrderByProductOffer —
+                    // that starts a second competing workflow, overwrites the PDF, rotates/invalidates the emailed
+                    // confirmationToken, and prematurely transitions the order out of DRAFT (500) to 3099 ("Bereit zum Export").
                 } else {
                     vpPortalError = extractGraphqlErrorText(addRes) || 'Auftrag konnte nicht angelegt werden.';
                 }
@@ -2747,7 +3066,7 @@ async function createVpPortalOffer(params = {}, matchedTariff = null) {
                     {
                         order: {
                             orderId: vpOrderId,
-                            ...orderBase,
+                            ...orderBaseForUpdate,
                             prepareForSigning: shouldPrepareForSigning
                         },
                         skipEventSubscription: false
@@ -2766,7 +3085,7 @@ async function createVpPortalOffer(params = {}, matchedTariff = null) {
         }
 
         // Never silently swallow errors on a real Order submission
-        if (!meta.isOffer && !vpOrderId && vpPortalError) {
+        if (!meta.isOffer && vpPortalError) {
             throw new Error(vpPortalError);
         }
 
@@ -2789,36 +3108,25 @@ async function createVpPortalOffer(params = {}, matchedTariff = null) {
                 }
                 signingDetails = await getVpOrderSigningDetails(vpOrderId).catch(() => null);
             } else if (meta.signingMethod === 'DIGITAL_LOCAL') {
-                // 1. Wait for PDF signature coordinate extraction (`filesForReferenceObjects`)
-                let kickedPrepare = false;
-                for (let attempt = 0; attempt < 22; attempt++) {
-                    if (attempt > 0) {
-                        await new Promise(r => setTimeout(r, 900));
-                    }
+                // 1. Wait for PDF signature coordinate extraction (`filesForReferenceObjects`) from AddOrderByProductOffer
+                for (let attempt = 0; attempt < 25; attempt++) {
+                    await new Promise(r => setTimeout(r, attempt === 0 ? 1200 : 1000));
                     signingDetails = await getVpOrderSigningDetails(vpOrderId).catch(() => null);
                     if (signingDetails && signingDetails.pdfsReady) {
                         break;
                     }
-                    if (attempt === 4 && !kickedPrepare) {
-                        kickedPrepare = true;
-                        await vpGraphql(
-                            'UpdateOrderByProductOffer',
-                            `mutation UpdateOrderByProductOffer($order: UpdateOrderByProductOfferOrderInput!, $skipEventSubscription: Boolean) {
-                                updateOrderByProductOffer(order: $order, skipEventSubscription: $skipEventSubscription)
-                            }`,
-                            {
-                                order: {
-                                    orderId: vpOrderId,
-                                    ...orderBase,
-                                    prepareForSigning: true
-                                },
-                                skipEventSubscription: false
-                            }
-                        ).catch(() => null);
-                    }
                 }
 
                 if (!signingDetails || !signingDetails.pdfsReady) {
+                    console.warn('[RLM-API] DIGITAL_LOCAL pdfsReady timeout:', JSON.stringify({
+                        vpOrderId,
+                        vpOrderNumber,
+                        productId: meta.productId,
+                        measurement: meta.measurement,
+                        confirmationStatus: signingDetails && signingDetails.confirmationStatus,
+                        customerAccepted: signingDetails && signingDetails.customerAccepted,
+                        filesCount: signingDetails && Array.isArray(signingDetails.filesForReferenceObjects) ? signingDetails.filesForReferenceObjects.length : 0
+                    }));
                     throw new Error('Die Vertragsdokumente für die digitale Unterschrift konnten nicht rechtzeitig vorbereitet werden. Bitte wählen Sie den Versand des Unterschrifts-Links per E-Mail oder versuchen Sie es erneut.');
                 }
 
@@ -2842,7 +3150,16 @@ async function createVpPortalOffer(params = {}, matchedTariff = null) {
                         'AddOrderProductSignature',
                         `mutation AddOrderProductSignature($signature: RecordService_OrderProductSignatureInput!, $orderId: ID!) {
                             addOrderProductSignature(signature: $signature, orderId: $orderId) {
-                                signatureFieldId
+                                id
+                                orderNumber
+                                productList {
+                                    id
+                                    digitallySigned
+                                    signatureList {
+                                        fieldId
+                                        signatureFieldId
+                                    }
+                                }
                             }
                         }`,
                         {
@@ -2884,48 +3201,35 @@ async function createVpPortalOffer(params = {}, matchedTariff = null) {
                 signatureCompleted = true;
                 signingDetails = await getVpOrderSigningDetails(vpOrderId).catch(() => signingDetails);
             } else if (meta.signingMethod === 'DIGITAL_REMOTE') {
-                // Wait briefly so confirmationToken & PDFs are initialized and customer opt-in e-mail/SMS is dispatched
-                let kickedPrepare = false;
-                for (let attempt = 0; attempt < 10; attempt++) {
+                // Wait until BOTH PDF signature coordinates (pdfsReady / filesForReferenceObjects) AND confirmationToken are ready
+                // from AddOrderByProductOffer. Do NOT call UpdateOrderByProductOffer here, as that rotates the token and
+                // breaks the DRAFT (500) state required by the customer confirmation link.
+                for (let attempt = 0; attempt < 22; attempt++) {
                     if (attempt > 0) {
-                        await new Promise(r => setTimeout(r, 800));
+                        await new Promise(r => setTimeout(r, 900));
                     }
                     signingDetails = await getVpOrderSigningDetails(vpOrderId).catch(() => null);
-                    if (signingDetails && (signingDetails.pdfsReady || signingDetails.confirmationToken)) {
+                    if (signingDetails && signingDetails.pdfsReady && signingDetails.confirmationToken) {
                         break;
-                    }
-                    if (attempt === 4 && !kickedPrepare) {
-                        kickedPrepare = true;
-                        await vpGraphql(
-                            'UpdateOrderByProductOffer',
-                            `mutation UpdateOrderByProductOffer($order: UpdateOrderByProductOfferOrderInput!, $skipEventSubscription: Boolean) {
-                                updateOrderByProductOffer(order: $order, skipEventSubscription: $skipEventSubscription)
-                            }`,
-                            {
-                                order: {
-                                    orderId: vpOrderId,
-                                    ...orderBase,
-                                    prepareForSigning: true
-                                },
-                                skipEventSubscription: false
-                            }
-                        ).catch(() => null);
                     }
                 }
                 signatureEmailSent = true;
+                scheduleRemoteSignatureAutoComplete(vpOrderId);
             }
         } else if (vpOrderId && meta.isOffer) {
             signingDetails = await getVpOrderSigningDetails(vpOrderId).catch(() => null);
         }
     }
 
-    // Generate / collect official PDF documents ("Angebot.pdf" & "Auftragsformular.pdf") without mutating the created order
+    // Collect official PDF documents ("Auftragsformular.pdf" / "Angebot.pdf").
+    // IMPORTANT: Never run InvokeWorkflowAction("get-all-order-files") on a live Order (!meta.isOffer && vpOrderId),
+    // because that workflow overwrites the order's PDF and invalidates/rotates the customer's confirmationToken!
     let documents = [];
     if (signingDetails && Array.isArray(signingDetails.presignedDocuments) && signingDetails.presignedDocuments.length > 0) {
         documents = [...signingDetails.presignedDocuments];
     }
 
-    if (params.generateDocuments !== false) {
+    if (params.generateDocuments !== false && (meta.isOffer || !vpOrderId)) {
         try {
             const workflowDocs = await generateVpOrderDocuments(
                 {
@@ -2933,18 +3237,12 @@ async function createVpPortalOffer(params = {}, matchedTariff = null) {
                     orderId: vpOrderId || '172',
                     productId: meta.productId,
                     salesNumber: meta.salesNumber,
-                    syncOrderFirst: !vpOrderId // NEVER overwrite a real newly created order!
+                    syncOrderFirst: !vpOrderId
                 },
                 matchedTariff
             );
             if (Array.isArray(workflowDocs) && workflowDocs.length > 0) {
-                if (signatureCompleted && documents.length > 0) {
-                    // Keep the signed Auftragsformular from presignedDocuments and add Angebot.pdf from workflowDocs
-                    const extraAngebotDocs = workflowDocs.filter(d => d.type === 'angebot');
-                    documents = [...documents, ...extraAngebotDocs];
-                } else {
-                    documents = workflowDocs;
-                }
+                documents = workflowDocs;
             }
         } catch (docErr) {
             console.warn('[RLM-API] Document generation warning:', docErr.message);
@@ -3023,6 +3321,8 @@ async function getVpPortalOrders(limit = 20) {
 module.exports = {
     calculateRlmTariffs,
     calculateTariffs: calculateRlmTariffs,
+    normalizeContractOrderType,
+    buildValidatedGraphqlOrderPayload,
     resolveVpCommissionProfile,
     resolveDeliveryAddress,
     lookupAddressOptions: (plz, branch, city) => resolveDeliveryAddress({ plz, branch, city, lookupOnly: true }),
