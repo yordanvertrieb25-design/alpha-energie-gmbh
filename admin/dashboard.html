@@ -36,6 +36,7 @@
             <button class="tab-btn" onclick="switchTab('requests')">Kontaktanfragen</button>
             <button class="tab-btn active" onclick="switchTab('partners')">Partner-Bewerbungen</button>
             <button class="tab-btn" onclick="switchTab('stammdaten')">Stammdaten</button>
+            <button class="tab-btn" onclick="switchTab('dokumente')" style="background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; font-weight: 700;"><i class="fa-solid fa-file-shield"></i> Extrahierte Dokumente <span id="docs-tab-badge" style="display: none; background: #6d28d9; color: #fff; border-radius: 99px; padding: 1px 7px; font-size: 0.72rem; margin-left: 4px;">0</span></button>
             <button class="tab-btn" onclick="switchTab('werbelink')" style="background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; font-weight: 600;"><i class="fa-solid fa-link"></i> Anfragen über Werbelink</button>
             <button class="tab-btn" onclick="switchTab('portal-orders')" style="background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; font-weight: 700;"><i class="fa-solid fa-bolt"></i> Aufträge &amp; Provisionen</button>
             <button class="tab-btn" onclick="switchTab('appointments')">Termine</button>
@@ -118,6 +119,94 @@
                     </thead>
                     <tbody id="stammdaten-tbody">
                         <tr><td colspan="7" class="text-center">Lade Daten...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Extrahierte Dokumente Tab -->
+        <div id="dokumente-tab" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <h3 style="margin: 0; color: #0f172a;"><i class="fa-solid fa-file-shield" style="color: #6d28d9;"></i> Extrahierte Dokumente &amp; Ausweisdaten</h3>
+                    <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: #64748b;">Alle automatisch aus hochgeladenen Dateien (Stammdatenblatt, Gewerbeschein, Personalausweis, Handelsregister &amp; B2B-Portal) extrahierten Daten — dauerhaft in der Datenbank gespeichert.</p>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" onclick="window.loadDocumentExtractions()" class="btn" style="background: #0f172a; color: white; padding: 9px 14px; font-size: 0.85rem;">
+                        <i class="fa-solid fa-rotate"></i> Aktualisieren
+                    </button>
+                    <button type="button" id="btn-backfill-docs" onclick="window.backfillPartnerDocuments()" class="btn" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 9px 14px; font-size: 0.85rem;">
+                        <i class="fa-solid fa-magnifying-glass-arrow-right"></i> Bestehende Dateien scannen
+                    </button>
+                    <button type="button" onclick="window.openManualDocUploadModal()" class="btn" style="background: #6d28d9; color: white; padding: 9px 14px; font-size: 0.85rem;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Datei hochladen &amp; extrahieren
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="doc-kpi-grid">
+                <div class="doc-kpi-card" style="border-left-color: #6d28d9;">
+                    <div class="doc-kpi-label">Gesamt Dokumente</div>
+                    <div id="docs-kpi-total" class="doc-kpi-value" style="color: #0f172a;">0</div>
+                    <div id="docs-kpi-sub" class="doc-kpi-sub">0 in Verarbeitung · 0 Fehler</div>
+                </div>
+                <div class="doc-kpi-card" style="border-left-color: #10b981;">
+                    <div class="doc-kpi-label">Erfolgreich extrahiert</div>
+                    <div id="docs-kpi-completed" class="doc-kpi-value" style="color: #10b981;">0</div>
+                    <div class="doc-kpi-sub">Strukturiert gespeichert</div>
+                </div>
+                <div class="doc-kpi-card" style="border-left-color: #ef8a00;">
+                    <div class="doc-kpi-label">Gewerbescheine / Firmen</div>
+                    <div id="docs-kpi-gewerbe" class="doc-kpi-value" style="color: #ef8a00;">0</div>
+                    <div class="doc-kpi-sub">Gewerbe &amp; Handelsregister</div>
+                </div>
+                <div class="doc-kpi-card" style="border-left-color: #0284c7;">
+                    <div class="doc-kpi-label">Ausweisdokumente</div>
+                    <div id="docs-kpi-ausweis" class="doc-kpi-value" style="color: #0284c7;">0</div>
+                    <div class="doc-kpi-sub">Personalausweis &amp; Reisepass</div>
+                </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <div style="background: white; padding: 14px 18px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); margin-bottom: 16px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+                <input type="text" id="docs-search" placeholder="Suche nach Name, Firma, Ausweisnr., IBAN, Steuernr., Datei..." style="flex: 1; min-width: 240px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem;">
+                <select id="docs-type-filter" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: white;">
+                    <option value="">Alle Dokumenttypen</option>
+                    <option value="GEWERBESCHEIN">Gewerbeschein</option>
+                    <option value="HANDELSREGISTER">Handelsregister</option>
+                    <option value="AUSWEIS_VORNE">Ausweis (Vorderseite)</option>
+                    <option value="AUSWEIS_HINTEN">Ausweis (Rückseite)</option>
+                    <option value="LASTGANG">Lastgang / B2B-Datei</option>
+                    <option value="SONSTIGES">Sonstiges</option>
+                </select>
+                <select id="docs-status-filter" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: white;">
+                    <option value="">Alle Status</option>
+                    <option value="COMPLETED">Extrahiert</option>
+                    <option value="PROCESSING">Wird verarbeitet</option>
+                    <option value="FAILED">Fehler</option>
+                </select>
+                <div id="docs-partner-filter-banner" style="display: none; background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; padding: 6px 10px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; align-items: center; gap: 8px;">
+                    <span id="docs-partner-filter-label">Partner gefiltert</span>
+                    <button type="button" onclick="window.clearDocPartnerFilter()" style="background: none; border: none; color: #5b21b6; cursor: pointer; font-weight: 800; padding: 0;">&times;</button>
+                </div>
+            </div>
+
+            <!-- Documents Table -->
+            <div class="table-container">
+                <table class="data-table doc-table">
+                    <thead>
+                        <tr>
+                            <th>Datum &amp; Quelle</th>
+                            <th>Dokument &amp; Status</th>
+                            <th>Person &amp; Ausweis</th>
+                            <th>Firma &amp; Anschrift</th>
+                            <th>Steuer &amp; Bank</th>
+                            <th style="width: 170px;">Aktionen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dokumente-tbody">
+                        <tr><td colspan="6" class="text-center">Lade extrahierte Dokumente...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -838,6 +927,54 @@
         </div>
     </div>
 
-    <script src="admin.js?v=20261027_admin_appt_only"></script>
+    <!-- Document Extraction Detail Modal -->
+    <div id="doc-extraction-detail-modal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 1100; align-items: center; justify-content: center; padding: 16px;">
+        <div style="background: white; padding: 24px; border-radius: 12px; width: 920px; max-width: 96vw; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.22);">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px;">
+                <h3 style="margin: 0; color: #0f172a;"><i class="fa-solid fa-file-shield" style="color: #6d28d9;"></i> Extrahierte Dokumentdaten</h3>
+                <button type="button" onclick="window.closeDocExtractionDetail()" style="background: none; border: none; font-size: 26px; color: #64748b; cursor: pointer; line-height: 1;">&times;</button>
+            </div>
+            <div id="doc-extraction-detail-body"></div>
+        </div>
+    </div>
+
+    <!-- Manual Document Upload Modal -->
+    <div id="doc-manual-upload-modal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 1100; align-items: center; justify-content: center; padding: 16px;">
+        <div style="background: white; padding: 24px; border-radius: 12px; width: 520px; max-width: 95vw; box-shadow: 0 20px 50px rgba(0,0,0,0.22);">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 16px;">
+                <h3 style="margin: 0; color: #0f172a;"><i class="fa-solid fa-cloud-arrow-up" style="color: #6d28d9;"></i> Datei hochladen &amp; extrahieren</h3>
+                <button type="button" onclick="window.closeManualDocUploadModal()" style="background: none; border: none; font-size: 24px; color: #64748b; cursor: pointer;">&times;</button>
+            </div>
+            <form id="doc-manual-upload-form">
+                <div style="margin-bottom: 14px;">
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 6px;">Dateien auswählen (PDF, JPG, PNG, WEBP, CSV, TXT · max. 15 MB)</label>
+                    <input type="file" id="doc-manual-files" name="files" multiple required accept=".pdf,image/*,.csv,.txt" style="width: 100%; padding: 16px; border: 2px dashed #c4b5fd; border-radius: 8px; background: #faf5ff; box-sizing: border-box;">
+                </div>
+                <div style="margin-bottom: 14px;">
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 6px;">Dokumenttyp (Hinweis für die Auswertung)</label>
+                    <select id="doc-manual-type" style="width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: white;">
+                        <option value="SONSTIGES">Automatisch erkennen</option>
+                        <option value="GEWERBESCHEIN">Gewerbeschein / Gewerbeanmeldung</option>
+                        <option value="HANDELSREGISTER">Handelsregisterauszug</option>
+                        <option value="AUSWEIS_VORNE">Personalausweis (Vorderseite)</option>
+                        <option value="AUSWEIS_HINTEN">Personalausweis (Rückseite)</option>
+                        <option value="LASTGANG">Lastgang / B2B-Datei</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 18px;">
+                    <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 6px;">Mit Partner-Bewerbung verknüpfen (optional)</label>
+                    <select id="doc-manual-partner" style="width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: white;">
+                        <option value="">Keine Verknüpfung</option>
+                    </select>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" onclick="window.closeManualDocUploadModal()" class="btn btn-outline-light" style="color: #64748b; border-color: #cbd5e1;">Abbrechen</button>
+                    <button type="submit" id="doc-manual-submit" class="btn" style="background: #6d28d9; color: white;"><i class="fa-solid fa-wand-magic-sparkles"></i> Hochladen &amp; auswerten</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="admin.js?v=20261223_doc_extraction"></script>
 </body>
 </html>

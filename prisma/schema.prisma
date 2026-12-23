@@ -65,8 +65,9 @@ model PartnerApplication {
   createdAt        DateTime @default(now())
   
   // --- Affiliate ---
-  affiliateLinkId  Int?
-  affiliateLink    AffiliateLink? @relation(fields: [affiliateLinkId], references: [id])
+  affiliateLinkId     Int?
+  affiliateLink       AffiliateLink?       @relation(fields: [affiliateLinkId], references: [id])
+  documentExtractions DocumentExtraction[]
 }
 
 model Appointment {
@@ -317,4 +318,65 @@ model LegalCancellation {
   reason         String?
   type           String   @default("KUENDIGUNG")
   createdAt      DateTime @default(now())
+}
+
+model DocumentExtraction {
+  id                   Int                 @id @default(autoincrement())
+  source               String              @default("STAMMDATEN")
+  documentType         String              @default("SONSTIGES")
+  partnerApplicationId Int?
+  partnerApplication   PartnerApplication? @relation(fields: [partnerApplicationId], references: [id], onDelete: SetNull)
+  uploaderName         String?
+  uploaderEmail        String?
+  fileName             String
+  storedFileName       String?
+  fileUrl              String?
+  mimeType             String?
+  fileSize             Int?
+  status               String              @default("PROCESSING")
+  errorMessage         String?
+  aiModel              String?
+
+  // --- Extrahierte Person- & Ausweisdaten ---
+  detectedDocType  String?
+  firstName        String?
+  lastName         String?
+  fullName         String?
+  birthDate        String?
+  birthPlace       String?
+  nationality      String?
+  idDocumentNumber String?
+  idValidUntil     String?
+  issuingAuthority String?
+
+  // --- Extrahierte Firmen- & Gewerbedaten ---
+  companyName        String?
+  legalForm          String?
+  businessActivity   String?
+  registrationNumber String?
+  registrationDate   String?
+
+  // --- Extrahierte Anschrift ---
+  street  String?
+  houseNr String?
+  plz     String?
+  city    String?
+  country String?
+
+  // --- Extrahierte Steuer- & Bankdaten ---
+  taxId     String?
+  vatId     String?
+  taxOffice String?
+  iban      String?
+  bic       String?
+  bankName  String?
+  email     String?
+  phone     String?
+
+  // --- Zusammenfassung & vollständiges JSON ---
+  summary       String?
+  extractedJson String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

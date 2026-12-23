@@ -24,9 +24,14 @@ const storage = multer.diskStorage({
     }
 });
 const upload = multer({ storage: storage });
+const docUpload = multer({
+    storage: storage,
+    limits: { fileSize: 15 * 1024 * 1024 }
+});
 
 const { scrapeB2BContacts } = require('./services/scraperService');
 const { sendCampaign, sendSingleContact, getFallbackTemplate } = require('./services/emailCampaignService');
+const documentExtractionService = require('./services/documentExtractionService');
 const {
     calculateRlmTariffs,
     resolveDeliveryAddress,
@@ -3503,7 +3508,20 @@ app.get('/api/admin/data', authenticateAdmin, async (req, res) => {
     try {
         const contacts = await prisma.contactRequest.findMany({ orderBy: { createdAt: 'desc' } });
         const applications = await prisma.partnerApplication.findMany({ 
-            include: { affiliateLink: true }, 
+            include: {
+                affiliateLink: true,
+                documentExtractions: {
+                    select: {
+                        id: true,
+                        documentType: true,
+                        status: true,
+                        detectedDocType: true,
+                        fileName: true,
+                        createdAt: true
+                    },
+                    orderBy: { createdAt: 'desc' }
+                }
+            }, 
             orderBy: { createdAt: 'desc' } 
         });
         const appointments = await prisma.appointment.findMany({ orderBy: { createdAt: 'desc' } });
@@ -3730,6 +3748,36 @@ const handleStammdatenSubmit = async (req, res) => {
             });
         }
 
+        // Automatically queue AI document extraction for all uploaded partner/ID documents
+        let extractedDocumentsCount = 0;
+        if (req.files) {
+            const uploadedDocMappings = [
+                { field: 'tradeLicense', documentType: 'GEWERBESCHEIN' },
+                { field: 'idCardFront', documentType: 'AUSWEIS_VORNE' },
+                { field: 'idCardBack', documentType: 'AUSWEIS_HINTEN' }
+            ];
+            for (const mapping of uploadedDocMappings) {
+                const fileArr = req.files[mapping.field];
+                if (fileArr && fileArr[0]) {
+                    try {
+                        await documentExtractionService.createAndExtractDocument({
+                            prisma,
+                            file: fileArr[0],
+                            source: 'STAMMDATEN',
+                            documentType: mapping.documentType,
+                            partnerApplicationId: savedApp.id,
+                            uploaderName: savedApp.fullName || null,
+                            uploaderEmail: savedApp.email || null,
+                            runInBackground: true
+                        });
+                        extractedDocumentsCount++;
+                    } catch (extErr) {
+                        console.error(`[Stammdaten] Failed to enqueue extraction for ${mapping.field}:`, extErr.message);
+                    }
+                }
+            }
+        }
+
         // Send confirmation email (if new) & backoffice notification to bewerbung@ asynchronously
         (async () => {
             try {
@@ -3823,7 +3871,7 @@ const handleStammdatenSubmit = async (req, res) => {
             }
         })();
 
-        return res.json({ success: true, data: savedApp });
+        return res.json({ success: true, data: savedApp, extractedDocumentsCount });
     } catch (e) {
         console.error("Stammdaten submit error:", e);
         res.status(500).json({ success: false, error: e.message });
@@ -3832,6 +3880,220 @@ const handleStammdatenSubmit = async (req, res) => {
 
 app.post('/api/partner/stammdaten', stammdatenUploadHandler, handleStammdatenSubmit);
 app.post('/api/partner/stammdaten/:id', stammdatenUploadHandler, handleStammdatenSubmit);
+
+// --- Automatic Public Website / B2B-Portal Document Upload & Extraction ---
+app.post('/api/public/document-upload', (req, res) => {
+    docUpload.single('file')(req, res, async (uploadErr) => {
+        if (uploadErr) {
+            const msg = uploadErr.code === 'LIMIT_FILE_SIZE'
+                ? 'Datei ist zu groß (maximal 15 MB erlaubt).'
+                : (uploadErr.message || 'Fehler beim Hochladen der Datei.');
+            return res.status(400).json({ success: false, error: msg });
+        }
+        try {
+            if (!req.file) {
+                return res.status(400).json({ success: false, error: 'Bitte wählen Sie eine Datei aus.' });
+            }
+            const record = await documentExtractionService.createAndExtractDocument({
+                prisma,
+                file: req.file,
+                source: req.body?.source || 'B2B_PORTAL',
+                documentType: req.body?.documentType || 'SONSTIGES',
+                partnerApplicationId: req.body?.partnerApplicationId || null,
+                uploaderName: req.body?.uploaderName || null,
+                uploaderEmail: req.body?.uploaderEmail || null,
+                runInBackground: true
+            });
+            return res.json({
+                success: true,
+                data: record,
+                message: 'Datei erfolgreich hochgeladen. Die Daten werden automatisch ausgewertet.'
+            });
+        } catch (e) {
+            console.error('[PublicDocUpload] Error:', e);
+            return res.status(500).json({ success: false, error: e.message });
+        }
+    });
+});
+
+// --- Admin Document Extractions API ---
+app.get('/api/admin/document-extractions', authenticateAdmin, async (req, res) => {
+    try {
+        const where = {};
+        if (req.query.partnerApplicationId) {
+            const pid = parseInt(req.query.partnerApplicationId, 10);
+            if (!isNaN(pid) && pid > 0) where.partnerApplicationId = pid;
+        }
+        if (req.query.status && ['PROCESSING', 'COMPLETED', 'FAILED'].includes(String(req.query.status).toUpperCase())) {
+            where.status = String(req.query.status).toUpperCase();
+        }
+        if (req.query.documentType && req.query.documentType !== 'ALL') {
+            where.documentType = String(req.query.documentType).toUpperCase();
+        }
+
+        const rows = await prisma.documentExtraction.findMany({
+            where,
+            include: {
+                partnerApplication: {
+                    select: {
+                        id: true,
+                        fullName: true,
+                        firstName: true,
+                        lastName: true,
+                        companyName: true,
+                        email: true,
+                        phone: true,
+                        birthDate: true,
+                        street: true,
+                        houseNr: true,
+                        plz: true,
+                        city: true,
+                        country: true,
+                        legalForm: true,
+                        taxId: true,
+                        taxOffice: true,
+                        iban: true,
+                        bic: true,
+                        bankName: true
+                    }
+                }
+            },
+            orderBy: { createdAt: 'desc' }
+        });
+
+        const allForKpis = Object.keys(where).length === 0
+            ? rows
+            : await prisma.documentExtraction.findMany({
+                select: { status: true, documentType: true, detectedDocType: true }
+            });
+
+        const kpis = {
+            total: allForKpis.length,
+            completed: allForKpis.filter(r => r.status === 'COMPLETED').length,
+            processing: allForKpis.filter(r => r.status === 'PROCESSING').length,
+            failed: allForKpis.filter(r => r.status === 'FAILED').length,
+            gewerbescheinCount: allForKpis.filter(r =>
+                r.documentType === 'GEWERBESCHEIN' ||
+                r.documentType === 'HANDELSREGISTER' ||
+                /gewerbe|handelsregister/i.test(r.detectedDocType || '')
+            ).length,
+            ausweisCount: allForKpis.filter(r =>
+                r.documentType === 'AUSWEIS_VORNE' ||
+                r.documentType === 'AUSWEIS_HINTEN' ||
+                /ausweis|reisepass/i.test(r.detectedDocType || '')
+            ).length
+        };
+
+        res.json({ success: true, data: rows, kpis });
+    } catch (e) {
+        console.error('[AdminDocExtractions] List error:', e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.post('/api/admin/document-extractions/upload', authenticateAdmin, (req, res) => {
+    docUpload.array('files', 10)(req, res, async (uploadErr) => {
+        if (uploadErr) {
+            const msg = uploadErr.code === 'LIMIT_FILE_SIZE'
+                ? 'Eine Datei überschreitet das Limit von 15 MB.'
+                : (uploadErr.message || 'Upload-Fehler.');
+            return res.status(400).json({ success: false, error: msg });
+        }
+        try {
+            const files = req.files || [];
+            if (files.length === 0) {
+                return res.status(400).json({ success: false, error: 'Keine Dateien ausgewählt.' });
+            }
+            const documentType = req.body?.documentType || 'SONSTIGES';
+            const partnerApplicationId = req.body?.partnerApplicationId || null;
+            const runInBackground = files.length > 3;
+
+            const created = [];
+            for (const file of files) {
+                const record = await documentExtractionService.createAndExtractDocument({
+                    prisma,
+                    file,
+                    source: 'ADMIN_UPLOAD',
+                    documentType,
+                    partnerApplicationId,
+                    uploaderName: req.body?.uploaderName || 'Admin Upload',
+                    uploaderEmail: req.body?.uploaderEmail || null,
+                    runInBackground
+                });
+                created.push(record);
+            }
+
+            res.json({
+                success: true,
+                data: created,
+                processingInBackground: runInBackground,
+                message: runInBackground
+                    ? `${created.length} Dateien hochgeladen – Extraktion läuft im Hintergrund.`
+                    : `${created.length} Datei(en) hochgeladen und ausgewertet.`
+            });
+        } catch (e) {
+            console.error('[AdminDocExtractions] Upload error:', e);
+            res.status(500).json({ success: false, error: e.message });
+        }
+    });
+});
+
+app.post('/api/admin/document-extractions/backfill', authenticateAdmin, async (req, res) => {
+    try {
+        const summary = await documentExtractionService.backfillExistingPartnerDocuments(prisma);
+        res.json({ success: true, summary });
+    } catch (e) {
+        console.error('[AdminDocExtractions] Backfill error:', e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.post('/api/admin/document-extractions/:id/reextract', authenticateAdmin, async (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        if (isNaN(id) || id <= 0) {
+            return res.status(400).json({ success: false, error: 'Ungültige Dokument-ID.' });
+        }
+        const updated = await documentExtractionService.processDocumentExtractionById(prisma, id);
+        res.json({ success: true, data: updated });
+    } catch (e) {
+        console.error('[AdminDocExtractions] Reextract error:', e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.post('/api/admin/document-extractions/:id/apply-to-partner', authenticateAdmin, async (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        if (isNaN(id) || id <= 0) {
+            return res.status(400).json({ success: false, error: 'Ungültige Dokument-ID.' });
+        }
+        const overwriteExisting = Boolean(req.body?.overwriteExisting);
+        const result = await documentExtractionService.applyExtractionToPartnerApplication(prisma, id, { overwriteExisting });
+        res.json({
+            success: true,
+            data: result.partner,
+            appliedFields: result.appliedFields
+        });
+    } catch (e) {
+        console.error('[AdminDocExtractions] Apply-to-partner error:', e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+app.delete('/api/admin/document-extractions/:id', authenticateAdmin, async (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        if (isNaN(id) || id <= 0) {
+            return res.status(400).json({ success: false, error: 'Ungültige Dokument-ID.' });
+        }
+        await prisma.documentExtraction.delete({ where: { id } });
+        res.json({ success: true });
+    } catch (e) {
+        console.error('[AdminDocExtractions] Delete error:', e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
 
 let cityToPlz = {};
 try {

@@ -67,6 +67,8 @@ if (document.querySelector('.dashboard-container')) {
             loadAffiliates();
         } else if (tabName === 'portal-orders' && typeof window.loadAdminPortalOverview === 'function') {
             window.loadAdminPortalOverview();
+        } else if (tabName === 'dokumente' && typeof window.loadDocumentExtractions === 'function') {
+            window.loadDocumentExtractions();
         }
     };
 
@@ -303,7 +305,11 @@ if (document.querySelector('.dashboard-container')) {
                     const dlTrade = a.tradeLicenseUrl ? `<div style="margin-bottom: 5px;"><a href="${a.tradeLicenseUrl}" target="_blank" style="color: #3b82f6; text-decoration: underline; font-size: 0.85rem;"><i class="fa-solid fa-download"></i> Gewerbeschein</a></div>` : '';
                     const dlFront = a.idCardFrontUrl ? `<div style="margin-bottom: 5px;"><a href="${a.idCardFrontUrl}" target="_blank" style="color: #3b82f6; text-decoration: underline; font-size: 0.85rem;"><i class="fa-solid fa-download"></i> Ausweis (Vorn)</a></div>` : '';
                     const dlBack = a.idCardBackUrl ? `<div><a href="${a.idCardBackUrl}" target="_blank" style="color: #3b82f6; text-decoration: underline; font-size: 0.85rem;"><i class="fa-solid fa-download"></i> Ausweis (Hinten)</a></div>` : '';
-                    const downloadLinks = (dlTrade || dlFront || dlBack) ? (dlTrade + dlFront + dlBack) : '-';
+                    const downloadLinks = (dlTrade || dlFront || dlBack || (Array.isArray(a.documentExtractions) && a.documentExtractions.length > 0))
+                        ? (dlTrade + dlFront + dlBack + (Array.isArray(a.documentExtractions) && a.documentExtractions.length > 0
+                            ? `<div style="margin-top: 8px;"><button type="button" onclick="window.openPartnerDocuments(${Number(a.id)}, '${String(a.fullName || '').replace(/'/g, "\\'").replace(/"/g, '&quot;')}')" style="background: #f5f3ff; color: #6d28d9; border: 1px solid #c4b5fd; border-radius: 6px; padding: 4px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;"><i class="fa-solid fa-wand-magic-sparkles"></i> Extrahierte Daten (${a.documentExtractions.length})</button></div>`
+                            : ''))
+                        : '-';
                     
                     return `
                     <tr>
@@ -1914,4 +1920,619 @@ if (document.querySelector('.dashboard-container')) {
             alert('Fehler beim Erstellen der Gutschrift.');
         }
     };
+
+    // ==================== EXTRAHIERTE DOKUMENTE (OCR / KI-EXTRAKTION) ====================
+    let cachedDocExtractions = [];
+    let docPartnerFilterId = null;
+    let docPartnerFilterName = '';
+    let docPollTimer = null;
+
+    function formatDocTypeLabel(type) {
+        const map = {
+            GEWERBESCHEIN: 'Gewerbeschein',
+            HANDELSREGISTER: 'Handelsregister',
+            AUSWEIS_VORNE: 'Ausweis (Vorn)',
+            AUSWEIS_HINTEN: 'Ausweis (Hinten)',
+            LASTGANG: 'Lastgang / B2B',
+            SONSTIGES: 'Sonstiges'
+        };
+        return map[String(type || '').toUpperCase()] || type || 'Dokument';
+    }
+
+    function formatDocSourceLabel(source) {
+        const map = {
+            STAMMDATEN: 'Stammdatenblatt',
+            B2B_PORTAL: 'B2B-Portal',
+            ADMIN_UPLOAD: 'Admin-Upload'
+        };
+        return map[String(source || '').toUpperCase()] || source || 'Upload';
+    }
+
+    function formatFileSize(bytes) {
+        const num = Number(bytes);
+        if (!num || num <= 0) return '';
+        if (num < 1024) return `${num} B`;
+        if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+        return `${(num / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function safeParseExtractionJson(str) {
+        if (!str) return {};
+        try {
+            const parsed = JSON.parse(str);
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch {
+            return {};
+        }
+    }
+
+    function clearDocPolling() {
+        if (docPollTimer) {
+            clearTimeout(docPollTimer);
+            docPollTimer = null;
+        }
+    }
+
+    window.loadDocumentExtractions = async function(options = {}) {
+        const { silent = false } = options;
+        const tbody = document.getElementById('dokumente-tbody');
+        if (!silent && tbody && cachedDocExtractions.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center">Lade extrahierte Dokumente...</td></tr>';
+        }
+        try {
+            const res = await fetch(`${API_URL}/admin/document-extractions`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.status === 401) {
+                localStorage.removeItem('adminToken');
+                window.location.href = '/admin/login';
+                return;
+            }
+            const json = await res.json();
+            if (!json.success) {
+                if (!silent && tbody) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="color:#ef4444;">Fehler: ${escAdmin(json.error || 'Unbekannt')}</td></tr>`;
+                }
+                return;
+            }
+            cachedDocExtractions = Array.isArray(json.data) ? json.data : [];
+            const kpis = json.kpis || {
+                total: cachedDocExtractions.length,
+                completed: cachedDocExtractions.filter(d => d.status === 'COMPLETED').length,
+                processing: cachedDocExtractions.filter(d => d.status === 'PROCESSING').length,
+                failed: cachedDocExtractions.filter(d => d.status === 'FAILED').length,
+                gewerbescheinCount: 0,
+                ausweisCount: 0
+            };
+
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(val);
+            };
+            setText('docs-kpi-total', kpis.total);
+            setText('docs-kpi-completed', kpis.completed);
+            setText('docs-kpi-gewerbe', kpis.gewerbescheinCount);
+            setText('docs-kpi-ausweis', kpis.ausweisCount);
+            setText('docs-kpi-sub', `${kpis.processing} in Verarbeitung · ${kpis.failed} Fehler`);
+
+            const badge = document.getElementById('docs-tab-badge');
+            if (badge) {
+                if (kpis.total > 0) {
+                    badge.style.display = 'inline-block';
+                    badge.textContent = String(kpis.total);
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+
+            renderDocumentExtractions();
+
+            clearDocPolling();
+            if (kpis.processing > 0) {
+                docPollTimer = setTimeout(() => {
+                    window.loadDocumentExtractions({ silent: true });
+                }, 3500);
+            }
+        } catch (err) {
+            console.error('Error loading document extractions:', err);
+            if (!silent && tbody) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="color:#ef4444;">Verbindungsfehler beim Laden der Dokumente.</td></tr>';
+            }
+        }
+    };
+
+    function renderDocumentExtractions() {
+        const tbody = document.getElementById('dokumente-tbody');
+        if (!tbody) return;
+
+        const searchVal = (document.getElementById('docs-search')?.value || '').trim().toLowerCase();
+        const typeFilter = (document.getElementById('docs-type-filter')?.value || '').trim().toUpperCase();
+        const statusFilter = (document.getElementById('docs-status-filter')?.value || '').trim().toUpperCase();
+
+        const banner = document.getElementById('docs-partner-filter-banner');
+        const bannerLabel = document.getElementById('docs-partner-filter-label');
+        if (banner && bannerLabel) {
+            if (docPartnerFilterId) {
+                banner.style.display = 'inline-flex';
+                bannerLabel.textContent = `Partner: ${docPartnerFilterName || ('#' + docPartnerFilterId)}`;
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+
+        const filtered = cachedDocExtractions.filter(d => {
+            if (docPartnerFilterId && Number(d.partnerApplicationId) !== Number(docPartnerFilterId)) return false;
+            if (statusFilter && String(d.status || '').toUpperCase() !== statusFilter) return false;
+            if (typeFilter && String(d.documentType || '').toUpperCase() !== typeFilter) return false;
+            if (searchVal) {
+                const haystack = [
+                    d.fileName,
+                    d.detectedDocType,
+                    d.documentType,
+                    d.source,
+                    d.uploaderName,
+                    d.uploaderEmail,
+                    d.fullName,
+                    d.firstName,
+                    d.lastName,
+                    d.idDocumentNumber,
+                    d.companyName,
+                    d.legalForm,
+                    d.registrationNumber,
+                    d.street,
+                    d.plz,
+                    d.city,
+                    d.taxId,
+                    d.vatId,
+                    d.taxOffice,
+                    d.iban,
+                    d.bic,
+                    d.bankName,
+                    d.email,
+                    d.phone,
+                    d.summary,
+                    d.partnerApplication?.fullName,
+                    d.partnerApplication?.companyName
+                ].filter(Boolean).join(' ').toLowerCase();
+                if (!haystack.includes(searchVal)) return false;
+            }
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="padding: 28px; color: #64748b;">Keine extrahierten Dokumente für den aktuellen Filter gefunden.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(d => {
+            const dt = d.createdAt ? new Date(d.createdAt).toLocaleString('de-DE') : '-';
+            const partnerInfo = d.partnerApplication
+                ? `<div style="margin-top:4px;font-size:0.78rem;color:#475569;"><i class="fa-solid fa-user-tie" style="color:#6d28d9;"></i> ${escAdmin(d.partnerApplication.fullName || ('#' + d.partnerApplication.id))}</div>`
+                : (d.uploaderName ? `<div style="margin-top:4px;font-size:0.78rem;color:#64748b;">${escAdmin(d.uploaderName)}</div>` : '');
+
+            let statusHtml = '';
+            if (d.status === 'COMPLETED') {
+                statusHtml = `<span class="doc-badge doc-badge-completed"><i class="fa-solid fa-circle-check"></i> Extrahiert</span>`;
+            } else if (d.status === 'PROCESSING') {
+                statusHtml = `<span class="doc-badge doc-badge-processing"><i class="fa-solid fa-spinner fa-spin"></i> Verarbeitung...</span>`;
+            } else {
+                statusHtml = `<span class="doc-badge doc-badge-failed" title="${escAdmin(d.errorMessage || 'Fehler')}"><i class="fa-solid fa-triangle-exclamation"></i> Fehler</span>`;
+            }
+
+            const personLines = [];
+            if (d.fullName || d.firstName || d.lastName) {
+                personLines.push(`<strong>${escAdmin(d.fullName || [d.firstName, d.lastName].filter(Boolean).join(' '))}</strong>`);
+            }
+            if (d.birthDate) personLines.push(`Geb.: ${escAdmin(d.birthDate)}`);
+            if (d.idDocumentNumber) personLines.push(`Ausweisnr.: <span style="font-family:monospace;">${escAdmin(d.idDocumentNumber)}</span>`);
+            if (d.idValidUntil) personLines.push(`Gültig bis: ${escAdmin(d.idValidUntil)}`);
+            const personHtml = personLines.length ? personLines.join('<br>') : '<span style="color:#94a3b8;">–</span>';
+
+            const companyLines = [];
+            if (d.companyName) {
+                companyLines.push(`<strong>${escAdmin(d.companyName)}</strong>${d.legalForm ? ` <span style="color:#64748b;">(${escAdmin(d.legalForm)})</span>` : ''}`);
+            } else if (d.legalForm) {
+                companyLines.push(escAdmin(d.legalForm));
+            }
+            if (d.registrationNumber) companyLines.push(`Reg.: ${escAdmin(d.registrationNumber)}`);
+            const addrPart1 = [d.street, d.houseNr].filter(Boolean).join(' ');
+            const addrPart2 = [d.plz, d.city].filter(Boolean).join(' ');
+            if (addrPart1 || addrPart2) {
+                companyLines.push(`<span style="color:#475569;">${escAdmin([addrPart1, addrPart2].filter(Boolean).join(', '))}</span>`);
+            }
+            const companyHtml = companyLines.length ? companyLines.join('<br>') : '<span style="color:#94a3b8;">–</span>';
+
+            const financeLines = [];
+            if (d.taxId) financeLines.push(`StNr: ${escAdmin(d.taxId)}`);
+            if (d.vatId) financeLines.push(`USt-ID: ${escAdmin(d.vatId)}`);
+            if (d.taxOffice) financeLines.push(`FA: ${escAdmin(d.taxOffice)}`);
+            if (d.iban) financeLines.push(`IBAN: <span style="font-family:monospace;font-size:0.78rem;">${escAdmin(d.iban)}</span>`);
+            if (d.bic) financeLines.push(`BIC: ${escAdmin(d.bic)}`);
+            if (d.bankName) financeLines.push(escAdmin(d.bankName));
+            const financeHtml = financeLines.length ? financeLines.join('<br>') : '<span style="color:#94a3b8;">–</span>';
+
+            const fileLink = d.fileUrl
+                ? `<a href="${escAdmin(d.fileUrl)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;font-weight:600;word-break:break-all;">${escAdmin(d.fileName)}</a>`
+                : escAdmin(d.fileName);
+
+            const errorLine = d.status === 'FAILED' && d.errorMessage
+                ? `<div style="margin-top:4px;font-size:0.75rem;color:#b91c1c;">${escAdmin(d.errorMessage)}</div>`
+                : '';
+
+            const sizeStr = formatFileSize(d.fileSize);
+            return `
+                <tr>
+                    <td>
+                        <div style="font-weight:600;color:#0f172a;">${escAdmin(dt)}</div>
+                        <div style="margin-top:4px;"><span class="doc-source-pill">${escAdmin(formatDocSourceLabel(d.source))}</span></div>
+                        ${partnerInfo}
+                    </td>
+                    <td>
+                        <div style="margin-bottom:5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                            <span class="doc-type-pill">${escAdmin(formatDocTypeLabel(d.documentType))}</span>
+                            ${statusHtml}
+                        </div>
+                        <div style="font-size:0.8rem;">${fileLink}${sizeStr ? ` <span style="color:#94a3b8;">(${escAdmin(sizeStr)})</span>` : ''}</div>
+                        ${d.detectedDocType && d.detectedDocType !== d.documentType ? `<div style="margin-top:3px;font-size:0.74rem;color:#64748b;">Erkannt: ${escAdmin(d.detectedDocType)}</div>` : ''}
+                        ${errorLine}
+                    </td>
+                    <td>${personHtml}</td>
+                    <td>${companyHtml}</td>
+                    <td>${financeHtml}</td>
+                    <td>
+                        <div style="display:flex;flex-direction:column;gap:5px;">
+                            <button type="button" class="doc-action-btn" onclick="window.openDocExtractionDetail(${Number(d.id)})" style="background:#6d28d9;color:#fff;justify-content:center;">
+                                <i class="fa-solid fa-eye"></i> Details ansehen
+                            </button>
+                            <div style="display:flex;gap:5px;">
+                                <button type="button" class="doc-action-btn" onclick="window.reextractDocument(${Number(d.id)})" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;flex:1;justify-content:center;" title="Erneut mit KI auswerten">
+                                    <i class="fa-solid fa-rotate"></i> Neu
+                                </button>
+                                <button type="button" class="doc-action-btn" onclick="window.deleteDocumentExtraction(${Number(d.id)})" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;justify-content:center;" title="Eintrag löschen">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    document.getElementById('docs-search')?.addEventListener('input', renderDocumentExtractions);
+    document.getElementById('docs-type-filter')?.addEventListener('change', renderDocumentExtractions);
+    document.getElementById('docs-status-filter')?.addEventListener('change', renderDocumentExtractions);
+
+    window.openPartnerDocuments = function(partnerId, partnerName) {
+        docPartnerFilterId = Number(partnerId);
+        docPartnerFilterName = partnerName || '';
+        window.switchTab('dokumente');
+    };
+
+    window.clearDocPartnerFilter = function() {
+        docPartnerFilterId = null;
+        docPartnerFilterName = '';
+        renderDocumentExtractions();
+    };
+
+    function renderKvRows(entries) {
+        const valid = entries.filter(([, val]) => val !== null && val !== undefined && String(val).trim() !== '');
+        if (valid.length === 0) {
+            return '<div style="font-size:0.82rem;color:#94a3b8;font-style:italic;">Keine Werte erkannt</div>';
+        }
+        return valid.map(([label, val]) => `
+            <div class="doc-kv-row">
+                <span class="doc-kv-key">${escAdmin(label)}</span>
+                <span class="doc-kv-val">${escAdmin(val)}</span>
+            </div>
+        `).join('');
+    }
+
+    window.openDocExtractionDetail = function(id) {
+        const doc = cachedDocExtractions.find(d => Number(d.id) === Number(id));
+        const modal = document.getElementById('doc-extraction-detail-modal');
+        const body = document.getElementById('doc-extraction-detail-body');
+        if (!doc || !modal || !body) return;
+
+        const parsedExtra = safeParseExtractionJson(doc.extractedJson);
+        const additionalFields = parsedExtra.additionalFields && typeof parsedExtra.additionalFields === 'object'
+            ? Object.entries(parsedExtra.additionalFields)
+            : [];
+        const warnings = Array.isArray(parsedExtra.warnings) ? parsedExtra.warnings : [];
+
+        const warningsHtml = warnings.length > 0
+            ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px 14px;margin-bottom:14px;">
+                <div style="font-weight:700;color:#92400e;font-size:0.86rem;margin-bottom:6px;"><i class="fa-solid fa-triangle-exclamation"></i> Prüfhinweise</div>
+                <ul style="margin:0;padding-left:18px;font-size:0.83rem;color:#78350f;">
+                    ${warnings.map(w => `<li>${escAdmin(w)}</li>`).join('')}
+                </ul>
+               </div>`
+            : '';
+
+        const summaryHtml = doc.summary
+            ? `<div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:0.86rem;color:#3b0764;">
+                <strong><i class="fa-solid fa-sparkles"></i> Zusammenfassung:</strong> ${escAdmin(doc.summary)}
+               </div>`
+            : '';
+
+        const errorHtml = doc.status === 'FAILED' && doc.errorMessage
+            ? `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:0.86rem;color:#991b1b;">
+                <strong><i class="fa-solid fa-circle-xmark"></i> Extraktionsfehler:</strong> ${escAdmin(doc.errorMessage)}
+               </div>`
+            : '';
+
+        const applyButtonsHtml = doc.partnerApplicationId
+            ? `<button type="button" class="doc-action-btn" onclick="window.applyExtractionToPartner(${Number(doc.id)}, false)" style="background:#10b981;color:#fff;padding:8px 13px;">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Leere Stammdaten ergänzen
+               </button>
+               <button type="button" class="doc-action-btn" onclick="window.applyExtractionToPartner(${Number(doc.id)}, true)" style="background:#ef8a00;color:#fff;padding:8px 13px;">
+                    <i class="fa-solid fa-arrows-rotate"></i> Alle Stammdaten überschreiben
+               </button>`
+            : '';
+
+        const additionalCardHtml = additionalFields.length > 0
+            ? `<div class="doc-detail-card" style="margin-bottom:14px;">
+                <h4><i class="fa-solid fa-list-check" style="color:#6d28d9;"></i> Weitere erkannte Felder</h4>
+                ${renderKvRows(additionalFields)}
+               </div>`
+            : '';
+
+        body.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+                <div style="font-size:0.84rem;color:#334155;">
+                    <strong>${escAdmin(doc.fileName)}</strong>
+                    <span class="doc-type-pill" style="margin-left:6px;">${escAdmin(formatDocTypeLabel(doc.documentType))}</span>
+                    <span class="doc-source-pill" style="margin-left:4px;">${escAdmin(formatDocSourceLabel(doc.source))}</span>
+                    ${doc.aiModel ? `<span style="margin-left:6px;font-size:0.75rem;color:#64748b;">Modell: ${escAdmin(doc.aiModel)}</span>` : ''}
+                </div>
+                <div style="font-size:0.78rem;color:#64748b;">
+                    ${doc.partnerApplication ? `Verknüpft mit: <strong>${escAdmin(doc.partnerApplication.fullName)}</strong> (#${Number(doc.partnerApplication.id)})` : 'Keine Partner-Verknüpfung'}
+                </div>
+            </div>
+
+            ${errorHtml}
+            ${summaryHtml}
+            ${warningsHtml}
+
+            <div class="doc-detail-grid">
+                <div class="doc-detail-card">
+                    <h4><i class="fa-solid fa-id-card" style="color:#0284c7;"></i> Person &amp; Ausweis</h4>
+                    ${renderKvRows([
+                        ['Erkannter Typ', doc.detectedDocType],
+                        ['Vorname', doc.firstName],
+                        ['Nachname', doc.lastName],
+                        ['Vollständiger Name', doc.fullName],
+                        ['Geburtsdatum', doc.birthDate],
+                        ['Geburtsort', doc.birthPlace],
+                        ['Staatsangehörigkeit', doc.nationality],
+                        ['Ausweis-/Dokumentennr.', doc.idDocumentNumber],
+                        ['Gültig bis', doc.idValidUntil],
+                        ['Ausstellende Behörde', doc.issuingAuthority]
+                    ])}
+                </div>
+                <div class="doc-detail-card">
+                    <h4><i class="fa-solid fa-building" style="color:#ef8a00;"></i> Unternehmen &amp; Gewerbe</h4>
+                    ${renderKvRows([
+                        ['Firmenname', doc.companyName],
+                        ['Rechtsform', doc.legalForm],
+                        ['Tätigkeit / Gegenstand', doc.businessActivity],
+                        ['Registernummer (HRB/HRA)', doc.registrationNumber],
+                        ['Anmelde-/Eintragungsdatum', doc.registrationDate]
+                    ])}
+                </div>
+                <div class="doc-detail-card">
+                    <h4><i class="fa-solid fa-location-dot" style="color:#10b981;"></i> Anschrift &amp; Kontakt</h4>
+                    ${renderKvRows([
+                        ['Straße', doc.street],
+                        ['Hausnummer', doc.houseNr],
+                        ['PLZ', doc.plz],
+                        ['Ort', doc.city],
+                        ['Land', doc.country],
+                        ['E-Mail', doc.email],
+                        ['Telefon', doc.phone]
+                    ])}
+                </div>
+                <div class="doc-detail-card">
+                    <h4><i class="fa-solid fa-landmark" style="color:#6d28d9;"></i> Steuer &amp; Bankverbindung</h4>
+                    ${renderKvRows([
+                        ['Steuernummer', doc.taxId],
+                        ['USt-IdNr.', doc.vatId],
+                        ['Finanzamt', doc.taxOffice],
+                        ['IBAN', doc.iban],
+                        ['BIC', doc.bic],
+                        ['Bankname', doc.bankName]
+                    ])}
+                </div>
+            </div>
+
+            ${additionalCardHtml}
+
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid #e2e8f0;padding-top:14px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    ${doc.fileUrl ? `<a href="${escAdmin(doc.fileUrl)}" target="_blank" rel="noopener noreferrer" class="doc-action-btn" style="background:#0f172a;color:#fff;text-decoration:none;padding:8px 13px;"><i class="fa-solid fa-file-arrow-down"></i> Originaldatei öffnen</a>` : ''}
+                    <button type="button" class="doc-action-btn" onclick="window.reextractDocument(${Number(doc.id)})" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:8px 13px;">
+                        <i class="fa-solid fa-rotate"></i> Neu extrahieren
+                    </button>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    ${applyButtonsHtml}
+                </div>
+            </div>
+        `;
+
+        modal.style.display = 'flex';
+    };
+
+    window.closeDocExtractionDetail = function() {
+        const modal = document.getElementById('doc-extraction-detail-modal');
+        if (modal) modal.style.display = 'none';
+    };
+
+    window.reextractDocument = async function(id) {
+        try {
+            const res = await fetch(`${API_URL}/admin/document-extractions/${Number(id)}/reextract`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                alert('Fehler bei der erneuten Extraktion: ' + (json.error || 'Unbekannt'));
+                return;
+            }
+            await window.loadDocumentExtractions({ silent: true });
+            const detailModal = document.getElementById('doc-extraction-detail-modal');
+            if (detailModal && detailModal.style.display === 'flex') {
+                window.openDocExtractionDetail(id);
+            }
+        } catch (err) {
+            alert('Netzwerkfehler bei der erneuten Extraktion.');
+        }
+    };
+
+    window.applyExtractionToPartner = async function(id, overwriteExisting) {
+        const msg = overwriteExisting
+            ? 'Möchten Sie wirklich ALLE vorhandenen Stammdaten-Felder dieses Partners mit den extrahierten Dokumentdaten überschreiben?'
+            : 'Möchten Sie die leeren Stammdaten-Felder dieses Partners automatisch mit den extrahierten Dokumentdaten ergänzen?';
+        if (!confirm(msg)) return;
+        try {
+            const res = await fetch(`${API_URL}/admin/document-extractions/${Number(id)}/apply-to-partner`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ overwriteExisting: Boolean(overwriteExisting) })
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                alert('Fehler beim Übernehmen: ' + (json.error || 'Unbekannt'));
+                return;
+            }
+            const count = Array.isArray(json.appliedFields) ? json.appliedFields.length : 0;
+            alert(count > 0
+                ? `${count} Feld(er) erfolgreich in die Partner-Stammdaten übernommen: ${json.appliedFields.join(', ')}`
+                : 'Keine neuen Felder zu übernehmen (alle erkannten Felder sind bereits identisch oder befüllt).');
+            await loadData();
+            await window.loadDocumentExtractions({ silent: true });
+        } catch (err) {
+            alert('Netzwerkfehler beim Übernehmen der Stammdaten.');
+        }
+    };
+
+    window.deleteDocumentExtraction = async function(id) {
+        if (!confirm('Möchten Sie diesen extrahierten Dokument-Eintrag wirklich aus der Übersicht löschen?')) return;
+        try {
+            const res = await fetch(`${API_URL}/admin/document-extractions/${Number(id)}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                alert('Fehler beim Löschen: ' + (json.error || 'Unbekannt'));
+                return;
+            }
+            window.closeDocExtractionDetail();
+            await window.loadDocumentExtractions({ silent: true });
+            await loadData();
+        } catch (err) {
+            alert('Netzwerkfehler beim Löschen.');
+        }
+    };
+
+    window.backfillPartnerDocuments = async function() {
+        const btn = document.getElementById('btn-backfill-docs');
+        const oldHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Scanne...';
+        }
+        try {
+            const res = await fetch(`${API_URL}/admin/document-extractions/backfill`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                alert('Fehler beim Scannen: ' + (json.error || 'Unbekannt'));
+                return;
+            }
+            const s = json.summary || {};
+            alert(`Scan abgeschlossen:\n• Geprüfte Partner-Einträge: ${s.scannedApplications || 0}\n• Neu erfasst: ${s.createdCount || 0}\n• Erfolgreich extrahiert: ${s.completedCount || 0}\n• Fehler / Datei fehlt: ${s.failedCount || 0}\n• Bereits vorhanden: ${s.skippedCount || 0}`);
+            await window.loadDocumentExtractions({ silent: true });
+            await loadData();
+        } catch (err) {
+            alert('Netzwerkfehler beim Scannen bestehender Dateien.');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = oldHtml;
+            }
+        }
+    };
+
+    window.openManualDocUploadModal = function() {
+        const modal = document.getElementById('doc-manual-upload-modal');
+        const partnerSelect = document.getElementById('doc-manual-partner');
+        if (partnerSelect) {
+            partnerSelect.innerHTML = '<option value="">Keine Verknüpfung</option>' +
+                cachedPartnerApplications.map(a => `<option value="${Number(a.id)}">${escAdmin(a.fullName)}${a.companyName ? ' (' + escAdmin(a.companyName) + ')' : ''}</option>`).join('');
+        }
+        if (modal) modal.style.display = 'flex';
+    };
+
+    window.closeManualDocUploadModal = function() {
+        const modal = document.getElementById('doc-manual-upload-modal');
+        if (modal) modal.style.display = 'none';
+        document.getElementById('doc-manual-upload-form')?.reset();
+    };
+
+    document.getElementById('doc-manual-upload-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fileInput = document.getElementById('doc-manual-files');
+        const typeSelect = document.getElementById('doc-manual-type');
+        const partnerSelect = document.getElementById('doc-manual-partner');
+        const submitBtn = document.getElementById('doc-manual-submit');
+        if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+            alert('Bitte wählen Sie mindestens eine Datei aus.');
+            return;
+        }
+        const formData = new FormData();
+        for (const f of fileInput.files) {
+            formData.append('files', f);
+        }
+        if (typeSelect) formData.append('documentType', typeSelect.value);
+        if (partnerSelect && partnerSelect.value) formData.append('partnerApplicationId', partnerSelect.value);
+
+        const oldHtml = submitBtn ? submitBtn.innerHTML : '';
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Extrahiert...';
+        }
+        try {
+            const res = await fetch(`${API_URL}/admin/document-extractions/upload`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: formData
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                alert('Fehler beim Upload: ' + (json.error || 'Unbekannt'));
+                return;
+            }
+            window.closeManualDocUploadModal();
+            await window.loadDocumentExtractions({ silent: true });
+            await loadData();
+            if (json.message) alert(json.message);
+        } catch (err) {
+            alert('Netzwerkfehler beim Datei-Upload.');
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = oldHtml;
+            }
+        }
+    });
+
+    // Populate tab badge immediately on dashboard load
+    window.loadDocumentExtractions({ silent: true });
 }
