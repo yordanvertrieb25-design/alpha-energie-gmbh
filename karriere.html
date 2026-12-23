@@ -2075,6 +2075,71 @@
             border: 2px solid #e95e24;
             position: relative;
         }
+        .octo-bento-card.job-filled {
+            background: #fafaf9;
+            border: 1.5px solid #e7e5e4;
+            box-shadow: 0 6px 18px rgba(28, 25, 23, 0.04);
+            opacity: 0.9;
+        }
+        .octo-bento-card.job-filled:hover {
+            transform: none;
+            box-shadow: 0 6px 18px rgba(28, 25, 23, 0.04);
+        }
+        .octo-bento-card.job-filled .octo-card-h3 {
+            color: #57534e;
+        }
+        .octo-bento-card.job-filled .octo-card-p,
+        .octo-bento-card.job-filled .octo-check-list li {
+            color: #78716c;
+        }
+        .octo-bento-card.job-filled .octo-check-list li::before {
+            background: rgba(120, 113, 108, 0.14);
+            color: #78716c;
+        }
+        .octo-job-filled-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+        .octo-job-filled-badge::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #dc2626;
+            display: inline-block;
+        }
+        .octo-job-meta-muted {
+            margin: 0;
+            background: #f5f5f4;
+            color: #57534e;
+            border: 1px solid #d6d3d1;
+        }
+        .octo-btn-filled-disabled {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 14px 24px;
+            border-radius: 999px;
+            background: #e7e5e4;
+            color: #57534e;
+            border: 1.5px solid #d6d3d1;
+            font-weight: 700;
+            font-size: 0.96rem;
+            cursor: not-allowed;
+            box-sizing: border-box;
+            text-align: center;
+            user-select: none;
+        }
         .octo-icon-badge {
             width: 52px;
             height: 52px;
@@ -2357,11 +2422,12 @@
                 </div>
 
                 <div class="octo-bento-grid-2">
-                    <div class="octo-bento-card">
+                    <div class="octo-bento-card job-filled">
                         <div>
                             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                                <span class="octo-pill-badge" style="margin:0;">Vollzeit / Teilzeit</span>
-                                <span class="octo-pill-badge" style="margin:0;background:#fff;border:1px solid #f9b233;">📍 Dortmund (Alter Hellweg 50)</span>
+                                <span class="octo-job-filled-badge">Alle Stellen aktuell besetzt</span>
+                                <span class="octo-pill-badge octo-job-meta-muted">Vollzeit / Teilzeit</span>
+                                <span class="octo-pill-badge octo-job-meta-muted">📍 Dortmund (Alter Hellweg 50)</span>
                             </div>
                             <h3 class="octo-card-h3">Kundenberater (m/w/d) Strom- &amp; Gasversorgung</h3>
                             <p class="octo-card-p">Du betreust unsere Privat- und Gewerbekunden telefonisch und schriftlich rund um Tarifwechsel, Zählerstände, Abschläge und Vertragsfragen – freundlich, lösungsorientiert und ohne Verkaufsdruck.</p>
@@ -2371,14 +2437,15 @@
                                 <li>Intensives Energiewirtschafts-Onboarding in unserer Akademie</li>
                             </ul>
                         </div>
-                        <a href="#schnellbewerbung" class="octo-btn-solid-orange" style="text-align:center;">Jetzt auf diese Stelle bewerben &rarr;</a>
+                        <span class="octo-btn-filled-disabled" aria-disabled="true">Alle Stellen aktuell besetzt</span>
                     </div>
 
-                    <div class="octo-bento-card featured">
+                    <div class="octo-bento-card job-filled">
                         <div>
                             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                                <span class="octo-pill-badge" style="margin:0;background:#e95e24;color:#fff;">Vollzeit</span>
-                                <span class="octo-pill-badge" style="margin:0;background:#fff;border:1px solid #f9b233;">📍 Dortmund / Hybrid</span>
+                                <span class="octo-job-filled-badge">Alle Stellen aktuell besetzt</span>
+                                <span class="octo-pill-badge octo-job-meta-muted">Vollzeit</span>
+                                <span class="octo-pill-badge octo-job-meta-muted">📍 Dortmund / Hybrid</span>
                             </div>
                             <h3 class="octo-card-h3">Sachbearbeiter Energiewirtschaft / Marktkommunikation (m/w/d)</h3>
                             <p class="octo-card-p">Du begleitest Lieferantenwechselprozesse (GPKE / GeLi Gas), klärst Netzbetreiber-Meldungen, prüfst Verbrauchsabrechnungen und sorgst für reibungslose Belieferungen unserer Ökostrom- und Erdgaskunden.</p>
@@ -2388,7 +2455,7 @@
                                 <li>Top-Vergütung, flexible Arbeitszeiten &amp; sicherer Arbeitsplatz</li>
                             </ul>
                         </div>
-                        <a href="#schnellbewerbung" class="octo-btn-solid-orange" style="text-align:center;">Jetzt auf diese Stelle bewerben &rarr;</a>
+                        <span class="octo-btn-filled-disabled" aria-disabled="true">Alle Stellen aktuell besetzt</span>
                     </div>
 
                     <div class="octo-bento-card">
@@ -2465,9 +2532,9 @@
                             <div style="margin-bottom:14px;">
                                 <label class="octo-field-label">Gewünschte Position *</label>
                                 <select class="octo-field-input">
-                                    <option>Kundenberater (m/w/d) Strom- &amp; Gasversorgung (Dortmund)</option>
-                                    <option>Sachbearbeiter Energiewirtschaft / Marktkommunikation (m/w/d)</option>
-                                    <option>B2B Key Account Manager (m/w/d) Gewerbestrom &amp; RLM</option>
+                                    <option disabled>Kundenberater (m/w/d) Strom- &amp; Gasversorgung (Dortmund) – Alle Stellen aktuell besetzt</option>
+                                    <option disabled>Sachbearbeiter Energiewirtschaft / Marktkommunikation (m/w/d) – Alle Stellen aktuell besetzt</option>
+                                    <option selected>B2B Key Account Manager (m/w/d) Gewerbestrom &amp; RLM</option>
                                     <option>Energieberater / Vertriebspartner (m/w/d)</option>
                                     <option>Initiativbewerbung</option>
                                 </select>
